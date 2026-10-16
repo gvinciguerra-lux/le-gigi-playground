@@ -1,27 +1,29 @@
 import Foundation
 
 enum OfferCategory: String, CaseIterable, Identifiable, Hashable {
-    case hotels, tours, cruises, experiences, ultraLux
+    case hotels, flights, tours, experiences, cruises, transport
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .hotels: "Hotels"
+        case .flights: "Flights"
         case .tours: "Tours"
-        case .cruises: "Cruises"
         case .experiences: "Experiences"
-        case .ultraLux: "Ultra Lux"
+        case .cruises: "Cruises"
+        case .transport: "Transport"
         }
     }
 
     var systemImage: String {
         switch self {
         case .hotels: "bed.double"
+        case .flights: "airplane"
         case .tours: "map"
+        case .experiences: "balloon"
         case .cruises: "ferry"
-        case .experiences: "sparkles"
-        case .ultraLux: "crown"
+        case .transport: "car"
         }
     }
 }
