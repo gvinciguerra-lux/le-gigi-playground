@@ -1,0 +1,27 @@
+name: LuxuryEscapes
+options:
+  bundleIdPrefix: com.luxuryescapes.gigi
+  deploymentTarget:
+    macOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  LuxuryEscapes:
+    type: application
+    platform: macOS
+    sources: [LuxuryEscapes]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luxuryescapes.gigi.mac
+        PRODUCT_NAME: Luxury Escapes
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.travel
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_OUTGOING_NETWORK_CONNECTIONS: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_IDENTITY: "-"
