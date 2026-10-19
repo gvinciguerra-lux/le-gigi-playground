@@ -22,8 +22,7 @@ struct ContentView: View {
             ContentUnavailableView("Discover", systemImage: "star", description: Text("Coming in stage 3"))
                 .navigationTitle("Discover")
         case .category(let category):
-            ContentUnavailableView(category.title, systemImage: category.systemImage, description: Text("Coming in stage 4"))
-                .navigationTitle(category.title)
+            CategoryView(category: category)
         case nil:
             ContentUnavailableView("Select an item", systemImage: "sidebar.left")
         }
