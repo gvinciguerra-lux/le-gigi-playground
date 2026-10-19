@@ -19,8 +19,7 @@ struct ContentView: View {
     private var detail: some View {
         switch selection {
         case .discover:
-            ContentUnavailableView("Discover", systemImage: "star", description: Text("Coming in stage 3"))
-                .navigationTitle("Discover")
+            DiscoverView()
         case .category(let category):
             CategoryView(category: category)
         case nil:
