@@ -2,7 +2,7 @@ import Foundation
 
 enum MockDiscover {
     static let shelves: [DiscoverShelf] = [
-        DiscoverShelf(title: "Escapes We Can't Stop Thinking About", stories: [
+        DiscoverShelf(title: "Top picks for you", stories: [
             story("ESCAPES WE LOVE", "Sleep above the jungle", "ubud-hanging-gardens"),
             story("ESCAPES WE LOVE", "Wake up on the water", "maldives-overwater"),
             story("ULTRA LUX", "Slow down in old Kyoto", "kyoto-ryokan"),
