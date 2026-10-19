@@ -33,10 +33,13 @@ struct ShelfView: View {
     /// moving up a step only when every item can stay at least `minimumItemWidth` wide.
     /// The visible items then stretch to fill the row exactly.
     private func itemWidth(in width: CGFloat) -> CGFloat {
-        let columns = [5, 3].map(CGFloat.init).first { count in
-            (width - spacing * (count - 1)) / count >= minimumItemWidth
-        } ?? 2
-        return (width - spacing * (columns - 1)) / columns
+        let columns: [CGFloat] = [5, 3]
+        let count = columns.first { columnWidth(count: $0, in: width) >= minimumItemWidth } ?? 2
+        return columnWidth(count: count, in: width)
+    }
+
+    private func columnWidth(count: CGFloat, in width: CGFloat) -> CGFloat {
+        (width - spacing * (count - 1)) / count
     }
 }
 
