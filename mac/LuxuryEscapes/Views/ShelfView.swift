@@ -3,17 +3,24 @@ import SwiftUI
 struct ShelfView: View {
     let shelf: DiscoverShelf
 
+    private let spacing: CGFloat = 20
+    private let minimumItemWidth: CGFloat = 260
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Divider()
+                .padding(.horizontal, 24)
             Text(shelf.title)
                 .font(.title2.bold())
                 .padding(.horizontal, 24)
 
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 20) {
+                LazyHStack(alignment: .top, spacing: spacing) {
                     ForEach(shelf.stories) { story in
                         StoryItem(story: story)
-                            .containerRelativeFrame(.horizontal, count: 4, spacing: 20)
+                            .containerRelativeFrame(.horizontal) { width, _ in
+                                itemWidth(in: width)
+                            }
                     }
                 }
                 .scrollTargetLayout()
@@ -22,6 +29,13 @@ struct ShelfView: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
+    }
+
+    /// Like the App Store shelves: fit as many whole columns as the width allows,
+    /// then stretch them so the visible items exactly fill the row.
+    private func itemWidth(in width: CGFloat) -> CGFloat {
+        let columns = max(1, Int((width + spacing) / (minimumItemWidth + spacing)))
+        return (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
     }
 }
 
