@@ -4,7 +4,7 @@ struct ShelfView: View {
     let shelf: DiscoverShelf
 
     private let spacing: CGFloat = 16
-    private let minimumItemWidth: CGFloat = 220
+    private let minimumItemWidth: CGFloat = 280
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
