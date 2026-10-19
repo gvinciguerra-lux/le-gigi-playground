@@ -19,9 +19,9 @@ enum OfferCategory: String, CaseIterable, Identifiable, Hashable {
     var systemImage: String {
         switch self {
         case .hotels: "bed.double"
-        case .flights: "airplane"
+        case .flights: "airplane.up.right"
         case .tours: "map"
-        case .experiences: "balloon"
+        case .experiences: "ticket"
         case .cruises: "ferry"
         case .transport: "car"
         }
