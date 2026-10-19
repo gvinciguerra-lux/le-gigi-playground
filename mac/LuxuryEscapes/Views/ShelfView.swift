@@ -14,7 +14,6 @@ struct ShelfView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Divider()
             Text(shelf.title)
                 .font(.title.weight(.semibold))
 
