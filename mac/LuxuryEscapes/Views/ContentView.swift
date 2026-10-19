@@ -21,7 +21,8 @@ struct ContentView: View {
         case .discover:
             DiscoverView()
         case .category(let category):
-            CategoryView(category: category)
+            ContentUnavailableView(category.title, systemImage: category.systemImage)
+                .navigationTitle(category.title)
         case nil:
             ContentUnavailableView("Select an item", systemImage: "sidebar.left")
         }
