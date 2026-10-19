@@ -3,16 +3,13 @@ import SwiftUI
 struct ShelfView: View {
     let shelf: DiscoverShelf
 
-    private let spacing: CGFloat = 20
-    private let minimumItemWidth: CGFloat = 260
+    private let spacing: CGFloat = 16
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Divider()
-                .padding(.horizontal, 24)
             Text(shelf.title)
-                .font(.title2.bold())
-                .padding(.horizontal, 24)
+                .font(.title.weight(.semibold))
 
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: spacing) {
@@ -25,17 +22,21 @@ struct ShelfView: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 24, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
+        .padding(.horizontal, 30)
     }
 
-    /// Like the App Store shelves: fit as many whole columns as the width allows,
-    /// then stretch them so the visible items exactly fill the row.
+    /// Matches the Mac App Store shelves: the column count steps 2 → 3 → 5 as the
+    /// row widens (never 4), and the visible items stretch to fill the row exactly.
     private func itemWidth(in width: CGFloat) -> CGFloat {
-        let columns = max(1, Int((width + spacing) / (minimumItemWidth + spacing)))
-        return (width - spacing * CGFloat(columns - 1)) / CGFloat(columns)
+        let columns: CGFloat = switch width {
+        case 900...: 5
+        case 760...: 3
+        default: 2
+        }
+        return (width - spacing * (columns - 1)) / columns
     }
 }
 
@@ -59,12 +60,10 @@ private struct StoryItem: View {
             Text(story.eyebrow)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(story.headline)
-                .font(.title3)
-                .lineLimit(2)
-            Text(story.offer.summary)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
+            // One Text so headline + summary share a 3-line budget, like the App Store:
+            // a two-line headline leaves one line for the summary.
+            Text("\(Text(story.headline).font(.title2))\n\(Text(story.offer.summary).font(.title3).foregroundStyle(.secondary))")
+                .lineLimit(3)
         }
     }
 }
