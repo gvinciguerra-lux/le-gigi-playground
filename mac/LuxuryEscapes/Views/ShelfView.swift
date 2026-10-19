@@ -5,6 +5,12 @@ struct ShelfView: View {
 
     private let spacing: CGFloat = 16
     private let minimumItemWidth: CGFloat = 280
+    private let gutter: CGFloat = 30
+
+    @State private var position = ScrollPosition(idType: DiscoverStory.ID.self)
+    @State private var visibleIDs: [DiscoverStory.ID] = []
+    @State private var rowWidth: CGFloat = 0
+    @State private var isHovering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -23,10 +29,70 @@ struct ShelfView: View {
                 }
                 .scrollTargetLayout()
             }
+            .scrollPosition($position)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+            .onScrollTargetVisibilityChange(idType: DiscoverStory.ID.self, threshold: 0.9) { ids in
+                visibleIDs = ids
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
+            .overlay(alignment: .topLeading) {
+                pageButton(.backward)
+                    .offset(x: -gutter)
+            }
+            .overlay(alignment: .topTrailing) {
+                pageButton(.forward)
+                    .offset(x: gutter)
+            }
         }
-        .padding(.horizontal, 30)
+        .padding(.horizontal, gutter)
+        .onHover { isHovering = $0 }
+    }
+
+    // MARK: - Paging chevrons (approved custom addition, matches the App Store's hover arrows)
+
+    private enum PageDirection { case backward, forward }
+
+    private var visibleIndices: ClosedRange<Int>? {
+        let indices = shelf.stories.indices.filter { visibleIDs.contains(shelf.stories[$0].id) }
+        guard let first = indices.first, let last = indices.last else { return nil }
+        return first...last
+    }
+
+    private func canPage(_ direction: PageDirection) -> Bool {
+        guard let visible = visibleIndices else { return false }
+        return switch direction {
+        case .backward: visible.lowerBound > 0
+        case .forward: visible.upperBound < shelf.stories.count - 1
+        }
+    }
+
+    private func page(_ direction: PageDirection) {
+        guard let visible = visibleIndices else { return }
+        let target = switch direction {
+        case .backward: max(0, visible.lowerBound - visible.count)
+        case .forward: min(shelf.stories.count - 1, visible.upperBound + 1)
+        }
+        withAnimation {
+            position.scrollTo(id: shelf.stories[target].id, anchor: .leading)
+        }
+    }
+
+    private func pageButton(_ direction: PageDirection) -> some View {
+        Button {
+            page(direction)
+        } label: {
+            Image(systemName: direction == .forward ? "chevron.right" : "chevron.left")
+                .font(.system(size: 30, weight: .light))
+                .frame(width: gutter, height: itemWidth(in: rowWidth) * 9 / 16)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.tint)
+        .accessibilityLabel(direction == .forward ? "Next" : "Previous")
+        .opacity(isHovering && canPage(direction) ? 1 : 0)
+        .animation(.default, value: isHovering)
+        .allowsHitTesting(canPage(direction))
     }
 
     /// Matches the Mac App Store shelves: the column count steps 2 → 3 → 5 (never 4),
