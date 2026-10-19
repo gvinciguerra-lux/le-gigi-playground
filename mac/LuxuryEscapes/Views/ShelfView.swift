@@ -4,6 +4,7 @@ struct ShelfView: View {
     let shelf: DiscoverShelf
 
     private let spacing: CGFloat = 16
+    private let minimumItemWidth: CGFloat = 220
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -28,14 +29,13 @@ struct ShelfView: View {
         .padding(.horizontal, 30)
     }
 
-    /// Matches the Mac App Store shelves: the column count steps 2 → 3 → 5 as the
-    /// row widens (never 4), and the visible items stretch to fill the row exactly.
+    /// Matches the Mac App Store shelves: the column count steps 2 → 3 → 5 (never 4),
+    /// moving up a step only when every item can stay at least `minimumItemWidth` wide.
+    /// The visible items then stretch to fill the row exactly.
     private func itemWidth(in width: CGFloat) -> CGFloat {
-        let columns: CGFloat = switch width {
-        case 900...: 5
-        case 760...: 3
-        default: 2
-        }
+        let columns = [5, 3].map(CGFloat.init).first { count in
+            (width - spacing * (count - 1)) / count >= minimumItemWidth
+        } ?? 2
         return (width - spacing * (columns - 1)) / columns
     }
 }
