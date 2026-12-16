@@ -10,7 +10,7 @@ The website lives in `UX-Website/public/`. Open `UX-Website/public/web-prototype
 
 ### Local development
 
-Run these commands from the repository root.
+Run these commands from `UX-Website/`.
 
 ```bash
 npm install

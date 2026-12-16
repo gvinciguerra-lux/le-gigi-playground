@@ -18,8 +18,11 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
+          cache-dependency-path: UX-Website/package-lock.json
       - run: npm ci
+        working-directory: UX-Website
       - uses: cloudflare/wrangler-action@v3
         with:
+          workingDirectory: UX-Website
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
