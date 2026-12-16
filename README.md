@@ -6,7 +6,7 @@ The macOS app lives in `LE-App/`. From that folder, run `xcodegen generate` and 
 
 ## UX-Website
 
-The website lives in `UX-Website/public/`. Open `UX-Website/public/web-prototype/index.html` directly to preview the standalone prototype. The hosted prototype is available at [`/web-prototype/`](https://gigi.giorgio-vinciguerra.workers.dev/web-prototype/).
+The website lives in `UX-Website/public/`. Open `UX-Website/public/index.html` directly to preview the standalone prototype, which is the home page. It is hosted at [gigi.giorgio-vinciguerra.workers.dev](https://gigi.giorgio-vinciguerra.workers.dev/). The old `/web-prototype/` address redirects there.
 
 ### Local development
 
