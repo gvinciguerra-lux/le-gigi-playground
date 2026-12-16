@@ -6,7 +6,7 @@ The macOS app lives in `LE-App/`. From that folder, run `xcodegen generate` and 
 
 ## UX-Website
 
-The website lives in `UX-Website/public/`. Open `UX-Website/public/index.html` directly to preview the standalone prototype, which is the home page. It is hosted at [gigi.giorgio-vinciguerra.workers.dev](https://gigi.giorgio-vinciguerra.workers.dev/). The old `/web-prototype/` address redirects there.
+The website lives in `UX-Website/public/`. Open `UX-Website/public/index.html` directly to preview the prototype, which is the home page. Its photos load from `images.luxuryescapes.com` (the Capella Sydney offer) and its video from Vimeo, so it needs an internet connection. It is hosted at [gigi.giorgio-vinciguerra.workers.dev](https://gigi.giorgio-vinciguerra.workers.dev/). The old `/web-prototype/` address redirects there.
 
 ### Local development
 
