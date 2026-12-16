@@ -1,3 +1,8 @@
 node_modules/
 .wrangler/
 .dev.vars
+*.xcodeproj/
+DerivedData/
+xcuserdata/
+LE-App/build/
+.DS_Store

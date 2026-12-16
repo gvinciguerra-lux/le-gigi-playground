@@ -1,8 +1,16 @@
 # le-gigi-playground
 
-A static website served by [Cloudflare Workers static assets](https://developers.cloudflare.com/workers/static-assets/). Site files live in `public/`.
+## LE-App
 
-## Local development
+The macOS app lives in `LE-App/`. From that folder, run `xcodegen generate` and open `LuxuryEscapes.xcodeproj` in Xcode.
+
+## UX-Website
+
+The website lives in `UX-Website/public/`. Open `UX-Website/public/web-prototype/index.html` directly to preview the standalone prototype. The hosted prototype is available at [`/web-prototype/`](https://gigi.giorgio-vinciguerra.workers.dev/web-prototype/).
+
+### Local development
+
+Run these commands from the repository root.
 
 ```bash
 npm install
@@ -11,7 +19,7 @@ npm run dev
 
 Then open http://localhost:8787.
 
-## Deployment
+### Deployment
 
 Every push to `main` deploys via GitHub Actions (`.github/workflows/deploy.yml`). It can also be run manually from the Actions tab.
 
