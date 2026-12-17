@@ -1540,7 +1540,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 }
 .case-card {
   display: grid;
-  grid-template-columns: minmax(0, min(40%, 18rem)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(48%, 15rem)) minmax(0, 1fr);
   align-items: center;
   gap: clamp(12px, 1.5vw, 16px);
   padding: clamp(12px, 2vw, 20px);
@@ -1549,9 +1549,15 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  padding: 0 4px;
   overflow-wrap: anywhere;
 }
-.case-card-link { padding-top: 10px; }
+/* Tight enough for a title and two-line summary to fit beside the image. */
+.case-card-summary {
+  margin-top: 2px;
+  min-height: 2lh; /* Keeps the link in the same spot under shorter summaries. */
+}
+.case-card-link { padding-top: 4px; }
 
 .project-layout .gallery-card, .case-card img {
   aspect-ratio: var(--project-image-ratio);
@@ -1559,6 +1565,16 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   height: auto;
   flex: none;
   border-radius: 18px;
+}
+/* Align to the top beside taller text. */
+.case-card img { align-self: start; }
+/* One card per row once any card's text is taller than its image
+   (see bindCaseScrollbar). */
+.case-grid.is-stacked { grid-template-columns: minmax(0, 1fr); }
+/* On phones, the image goes above the text. */
+.case-scroll-area { container: case-cards / inline-size; }
+@container case-cards (max-width: 35rem) {
+  .case-card { grid-template-columns: minmax(0, 1fr); }
 }
 .project-layout .gallery-card { grid-area: image; margin: 0; }
 .project-layout .gallery-dots { grid-area: pagination; }
@@ -2331,7 +2347,18 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
       rail.setAttribute('aria-valuenow', String(Math.round(100 * fraction)));
     }
 
+    // Compare with the cards side by side, before deciding to stack them.
+    function updateStacking() {
+      list.classList.remove('is-stacked');
+      const textIsTaller = [...list.children].some(card =>
+        card.querySelector('.case-card-copy').offsetHeight > card.querySelector('img').offsetHeight);
+      list.classList.toggle('is-stacked', textIsTaller);
+    }
+
     function measure() {
+      const scrollTop = list.scrollTop;
+      updateStacking();
+      list.scrollTop = scrollTop;
       const height = list.clientHeight;
       extent = list.scrollHeight - height;
       rail.hidden = extent <= 0 || !height;
