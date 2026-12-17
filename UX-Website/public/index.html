@@ -442,14 +442,23 @@ button {
   color: var(--ink);
 }
 
+/* Two boxes fill the row; any more scroll sideways. */
 .project-meta ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 8px) / 2);
   gap: 8px;
   list-style: none;
   margin: 0;
   padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
+/* Slightly narrower, so the next box peeks in. */
+.project-meta ul:has(> :nth-child(3)) { grid-auto-columns: 42%; }
+.project-meta li { scroll-snap-align: start; }
 
 .project-meta li {
   display: grid;
@@ -941,11 +950,6 @@ button {
    -------------------------------------------------------------------------- */
 
 @media (max-width: 1068px) {
-  .project-section {
-    grid-template-columns: minmax(0, 1fr) 300px;
-    gap: 40px;
-  }
-
   .modal-panel { --modal-content-inset: 24px; }
 
   .presentation-body {
@@ -1362,7 +1366,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 .gallery-arrow .icon { inset: 50% auto auto 50%; transform: translate(-50%, -50%); }
 .presentation-body { overflow: auto; }
 @media (min-width: 735px) and (max-width: 1068px) {
-  .project-section, .presentation-body {
+  .presentation-body {
     grid-template-columns: minmax(0, 1fr) clamp(210px, 28vw, 280px);
     gap: 24px;
   }
@@ -1601,11 +1605,21 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   padding-block-start: 24px;
 }
 .project-copy-footer .project-meta { margin-top: 0; }
-@media (min-width: 735px) {
+@media (min-width: 1069px) {
   .project-section > :is(.photo-carousel, .home-video) { align-self: end; }
 }
-@media (max-width: 734px) {
+/* Tablet and mobile share one layout: image on top, text below. */
+@media (max-width: 1068px) {
+  .project-section.project-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "image" "copy";
+    gap: 24px;
+  }
   .project-layout .project-copy { padding-block: 0; }
+}
+/* On tablet, the stats line up with the description instead of the image. */
+@media (min-width: 735px) and (max-width: 1068px) {
+  .project-copy .project-meta { max-width: 40ch; }
 }
 @media (min-width: 735px) {
   .presentation-body.project-layout { align-items: start; }
