@@ -11,7 +11,7 @@
     /* VIEWPORT TESTER (temporary): opening the site directly shows it inside the viewport
        tester (viewports.html). To switch it off when the work is done, set this to false
        (or delete this block and viewports.html). Add ?notester to the address to bypass it. */
-    const VIEWPORT_TESTER = true;
+    const VIEWPORT_TESTER = false;
     if (VIEWPORT_TESTER && window.top === window && !/[?&]notester\b/.test(location.search)) {
       location.replace('/viewports.html' + location.hash);
     }
