@@ -8,6 +8,15 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <script>
+    /* VIEWPORT TESTER (temporary): opening the site directly shows it inside the viewport
+       tester (viewports.html). To switch it off when the work is done, set this to false
+       (or delete this block and viewports.html). Add ?notester to the address to bypass it. */
+    const VIEWPORT_TESTER = true;
+    if (VIEWPORT_TESTER && window.top === window && !/[?&]notester\b/.test(location.search)) {
+      location.replace('/viewports.html' + location.hash);
+    }
+  </script>
+  <script>
     function setTheme(theme) {
       document.documentElement.dataset.theme = theme;
       document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#000000' : '#ffffff';
@@ -25,6 +34,8 @@
 :root {
   color-scheme: light;
   --focus-ring: #005bb9;
+  --modal-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  --scrim: rgba(0, 0, 0, 0.48);
   --control-surface: #e8e8ed;
   --control-hover: #dcdce1;
   --ink: #1d1d1f;
@@ -596,7 +607,7 @@ button {
   justify-content: center;
   padding: 16px clamp(32px, 5vw, 96px);
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.48);
+  background: var(--scrim);
   opacity: 1;
   transition: opacity 260ms var(--ease);
 }
@@ -607,7 +618,10 @@ button {
 }
 
 .modal-panel {
-  --modal-content-inset: 32px;
+  /* Half of the home page's screen-edge margin (6.25vw, 90px at 1440px): 3.125vw, up to 45px.
+     Wider screens keep 45px because the modal is itself capped at 1464px. */
+  --modal-content-inset: min(3.125vw, 45px);
+  --modal-gap: 14px; /* space between elements inside the modal */
   position: relative;
   display: flex;
   flex: none;
@@ -615,7 +629,7 @@ button {
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--paper);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--modal-shadow);
   transform: scale(1);
   transition: transform 300ms var(--ease);
 }
@@ -642,9 +656,10 @@ button {
 @media (min-width: 735px) {
   .is-expanded .presentation-body.project-layout {
     /* Fit the 16:9 image between the header and slide navigation. */
-    --slide-media-height: max(0px, calc(100dvh - 2 * var(--modal-content-inset)
-      - 2 * var(--circle-control-size) - 2 * clamp(12px, 1.4vw, 20px)));
-    grid-template-columns: minmax(0, min(72%, calc(var(--slide-media-height) * 16 / 9))) minmax(0, 28fr);
+    --slide-media-height: max(0px, calc(100dvh - 2 * min(var(--modal-content-inset), 90px)
+      - 2 * var(--circle-control-size) - 2 * var(--modal-gap)));
+    /* 72 / 28 of the space left after the column gap: the home page's exact proportion. */
+    grid-template-columns: minmax(0, min(calc(0.72 * (100% - clamp(24px, 3vw, 48px))), calc(var(--slide-media-height) * 16 / 9))) minmax(0, 1fr);
   }
 }
 
@@ -660,8 +675,8 @@ button {
 
 .modal-view {
   width: 100%;
-  padding: var(--modal-content-inset);
-  row-gap: var(--modal-content-inset);
+  padding: min(var(--modal-content-inset), 90px) var(--modal-content-inset);
+  row-gap: var(--modal-gap);
 }
 
 .modal-view--selection,
@@ -671,7 +686,7 @@ button {
   position: absolute;
   inset: 0;
   min-height: 0;
-  row-gap: clamp(12px, 1.4vw, 20px);
+  row-gap: var(--modal-gap);
 }
 
 /* Presentation header controls. */
@@ -692,7 +707,7 @@ button {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: var(--control-surface);
+  background: var(--band);
   color: var(--ink);
   transition: background 0.15s ease;
 }
@@ -727,12 +742,6 @@ button {
   border-radius: 12px;
   background: var(--paper);
   text-align: left;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.case-card:hover {
-  border-color: var(--blue);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
 }
 
 .case-card img {
@@ -950,7 +959,6 @@ button {
    -------------------------------------------------------------------------- */
 
 @media (max-width: 1068px) {
-  .modal-panel { --modal-content-inset: 24px; }
 
   .presentation-body {
     grid-template-columns: minmax(0, 1fr) 280px;
@@ -973,7 +981,6 @@ button {
     max-width: 620px;
   }
 
-  .modal-panel { --modal-content-inset: 18px; }
   .modal-view { row-gap: 12px; }
 
   .presentation-body {
@@ -1148,12 +1155,12 @@ button {
 
 :root{--blue:#0071e3;--link:#0066cc;--muted:#707070;--radius:28px;--line:#d6d6d6}
 .intro{padding:90px 0;text-align:center}.intro h1{font-size:clamp(44px,7vw,80px);line-height:1.05;letter-spacing:-.015em}.intro-bottom{flex-direction:column;align-items:center;gap:20px;margin-top:20px}.intro-note{max-width:560px}.intro-actions{justify-content:center}
-.work.container{max-width:none;width:100%;background:var(--band);padding:90px 6.25vw}.project-section{max-width:1260px;margin:auto;padding:28px;background:white;border-radius:28px;gap:clamp(24px,4vw,60px)}.gallery-card,.case-card{border-radius:28px}.gallery-media img{padding:0}.project-copy h2,.presentation-copy h2{font-size:clamp(30px,3.2vw,40px);line-height:1.05;letter-spacing:-.025em}.case-card,.case-card:hover{box-shadow:none}.presentation-gallery .gallery-media img{padding:0}.project-desc,.slide-body{line-height:1.47}.project-copy{padding-right:12px}
+.work.container{max-width:none;width:100%;background:var(--band);padding:90px 6.25vw}.project-section{max-width:1260px;margin:auto;padding:28px;background:white;border-radius:28px;gap:clamp(24px,4vw,60px)}.gallery-card,.case-card{border-radius:28px}.gallery-media img{padding:0}.project-copy h2,.presentation-copy h2{font-size:clamp(30px,3.2vw,40px);line-height:1.05;letter-spacing:-.025em}.presentation-gallery .gallery-media img{padding:0}.project-desc,.slide-body{line-height:1.47}.project-copy{padding-right:12px}
 @media(max-width:734px){.intro{padding:56px 0}.work.container{padding:44px 4vw}.project-section{padding:16px}.project-copy{padding:4px 8px 12px}.presentation-copy h2{font-size:28px}}
 
 .global-nav{background:rgba(255,255,255,.95)}
-.intro{padding:clamp(44px,6vw,80px) 0 32px}.intro .eyebrow{font-size:17px;font-weight:600;letter-spacing:-.025em;color:#1d1d1f}.intro h1{max-width:1120px;margin:auto;text-wrap:balance;letter-spacing:-.045em}.intro-note{font-size:clamp(17px,2vw,21px);line-height:1.32;color:#545458;text-wrap:balance}.intro-bottom{margin-top:15px;gap:18px}.coast{width:min(92%,1440px);height:clamp(240px,34vw,490px);margin:0 auto clamp(46px,6vw,90px);overflow:hidden;border-radius:28px}.coast img{width:100%;height:100%;object-fit:cover;object-position:50% 57%}
-.project-section{background:transparent;padding:0;gap:clamp(28px,5vw,76px)}.project-gallery-col .gallery-card{background:white}.gallery-media img{padding:3% 3% 6%}.project-copy .eyebrow,.slide-eyebrow{font-size:14px;letter-spacing:-.015em;text-transform:none;color:#707070}.case-card{background:#f5f5f7;border:1px solid transparent;padding:20px;border-radius:24px}.case-card img{border-radius:14px;background:white;object-fit:contain}.case-card:hover{background:#f0f0f3;border-color:#d6d6d6}.case-card-title{font-size:24px;letter-spacing:-.035em}.case-card-link{color:#0066cc}.presentation-bar{background:white}.presentation-gallery{background:#f5f5f7}.presentation-gallery .gallery-media img{padding:4%}.presentation-copy h2,.project-copy h2{letter-spacing:-.04em;text-wrap:balance}.presentation-copy .slide-body{color:#545458}.footer-contact h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.04em;line-height:1.08}
+.intro{padding:clamp(26px,4vw,64px) 0 32px}.intro .eyebrow{font-size:17px;font-weight:600;letter-spacing:-.025em;color:#1d1d1f}.intro h1{max-width:1120px;margin:auto;text-wrap:balance;letter-spacing:-.045em}.intro-note{font-size:clamp(17px,2vw,21px);line-height:1.32;color:#545458;text-wrap:balance}.intro-bottom{margin-top:15px;gap:18px}.coast{width:min(92%,1440px);height:clamp(240px,34vw,490px);margin:0 auto clamp(46px,6vw,90px);overflow:hidden;border-radius:28px}.coast img{width:100%;height:100%;object-fit:cover;object-position:50% 57%}
+.project-section{background:transparent;padding:0;gap:clamp(28px,5vw,76px)}.project-gallery-col .gallery-card{background:white}.gallery-media img{padding:3% 3% 6%}.project-copy .eyebrow,.slide-eyebrow{font-size:14px;letter-spacing:-.015em;text-transform:none;color:#707070}.case-card{background:#f5f5f7;border:1px solid transparent;padding:20px;border-radius:24px}.case-card img{border-radius:14px;background:white;object-fit:contain}.case-card-title{font-size:24px;letter-spacing:-.035em}.case-card-link{color:#0066cc}.presentation-bar{background:white}.presentation-gallery{background:#f5f5f7}.presentation-gallery .gallery-media img{padding:4%}.presentation-copy h2,.project-copy h2{letter-spacing:-.04em;text-wrap:balance}.presentation-copy .slide-body{color:#545458}.footer-contact h2{font-size:clamp(26px,3vw,40px);letter-spacing:-.04em;line-height:1.08}
 @media(max-width:734px){.coast{width:94%;border-radius:20px;height:250px}.intro h1{max-width:15ch}.project-section{gap:16px}.intro-actions{flex-direction:row;align-items:center}.presentation-gallery .gallery-media img{padding:2%}}
 .gallery-card .gallery-media img,.case-card img{padding:0;object-fit:cover;object-position:center}.gallery-dots{background:rgba(255,255,255,.85);border-radius:99px;width:max-content;left:50%;right:auto;transform:translateX(-50%);padding:0 6px}
 
@@ -1384,6 +1391,8 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 }
 :root:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) {
   color-scheme: dark;
+  --scrim: rgba(0, 0, 0, 0.8);
+  --modal-shadow: 0 0 90px 6px rgba(255, 255, 255, 0.24); /* dimmed light under the panel, mirrors the light-mode shadow */
   --focus-ring: #65b4ff;
   --control-surface: #333336;
   --control-hover: #454549;
@@ -1399,9 +1408,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) :is(.intro .eyebrow, .global-links button, .case-card-title) { color: var(--ink); }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) :is(.intro-note, .presentation-copy .slide-body, .project-copy .eyebrow, .slide-eyebrow) { color: var(--muted); }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) :is(.case-card, .project-gallery-col .gallery-card, .presentation-gallery, .gallery-dots) { background: var(--band); }
-:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .case-card:hover { background: #28282a; border-color: var(--line); }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .case-card-link { color: var(--link); }
-:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .modal-panel { border: 1px solid var(--line); }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .gallery-dots button span { background: var(--muted); }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .gallery-dots button[aria-current="true"] span { background: var(--ink); }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .skip-link { color: var(--paper); }
@@ -1491,7 +1498,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   letter-spacing: var(--tracking-body);
 }
 @media (hover: hover) {
-  .case-return:hover, .case-card:hover .case-card-link { text-decoration: underline; }
+  .case-return:hover { text-decoration: underline; }
 }
 :is(.pill, .link-chevron, .case-return, .presentation-header-button, .slide-navigation button,
     .photo-controls button, .video-control):enabled:active,
@@ -1572,6 +1579,31 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 }
 /* Align to the top beside taller text. */
 .case-card img { align-self: start; }
+/* Apple Store card lift and timing. Theirs go from an 8% to a 16% shadow; ours
+   are flat at rest, so they go from none to 8% for the same change. */
+.case-card {
+  border: 0;
+  box-shadow: 2px 4px 12px transparent;
+  transition: box-shadow .3s cubic-bezier(0, 0, .5, 1), transform .3s cubic-bezier(0, 0, .5, 1);
+}
+.case-card:focus-visible {
+  box-shadow: 2px 4px 12px rgba(0, 0, 0, .08);
+  transform: scale(1.01);
+}
+@media (hover: hover) {
+  .case-card:hover {
+    box-shadow: 2px 4px 12px rgba(0, 0, 0, .08);
+    transform: scale(1.01);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .case-card:is(:hover, :focus-visible) { transform: none; }
+}
+/* Room inside the scrolling area, so it doesn't clip the shadows. */
+.case-scroll-area .case-grid {
+  margin: -12px -18px -18px;
+  padding: 12px 18px 18px;
+}
 /* One card per row once any card's text is taller than its image
    (see bindCaseScrollbar). */
 .case-grid.is-stacked { grid-template-columns: minmax(0, 1fr); }
@@ -1579,6 +1611,10 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 .case-scroll-area { container: case-cards / inline-size; }
 @container case-cards (max-width: 35rem) {
   .case-card { grid-template-columns: minmax(0, 1fr); }
+  /* Stacked: text sits at the middle of the card's 28px corner radius (14px in),
+     with a little extra room between the image and the text. */
+  .case-card { row-gap: 16px; }
+  .case-card-copy { padding: 0 calc(14px - clamp(12px, 2vw, 20px)) calc(14px - clamp(12px, 2vw, 20px)); }
 }
 .project-layout .gallery-card { grid-area: image; margin: 0; }
 .project-layout .gallery-dots { grid-area: pagination; }
@@ -1597,6 +1633,29 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   padding-block-start: var(--project-copy-top-inset);
   padding-block-end: var(--project-control-inset);
 }
+/* App Store style: the Luxury Escapes app icon sits beside each project headline. */
+.project-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+}
+.project-heading + .project-desc { margin-top: 10px; }
+/* Selection modal: the headline carries the app icon, and starts at the middle of the
+   card's corner radius below it (14px in from the card edge). */
+.presentation-title:has(.app-icon) { display: flex; align-items: center; gap: 14px; }
+.presentation-title:has(.app-icon) span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.modal-view--selection .presentation-bar { padding-inline-start: 14px; }
+/* Slide views: the title starts at the middle of the image's 18px corner radius (9px in). */
+.modal-view:not(.modal-view--selection) .presentation-bar { padding-inline-start: 9px; }
+.project-heading h2 { margin: 0; }
+.app-icon {
+  flex: none;
+  width: var(--app-icon-size, 32px);
+  height: var(--app-icon-size, 32px);
+  border-radius: 22.37%;
+  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .12);
+}
 .project-copy-footer {
   display: flex;
   flex-direction: column;
@@ -1605,6 +1664,18 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   padding-block-start: 24px;
 }
 .project-copy-footer .project-meta { margin-top: 0; }
+/* Tablet and mobile: stats on the left, "View project" on the right. */
+@media (max-width: 1068px) {
+  .project-copy-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+  }
+  /* Link sits below where the grey tiles' bottom corner curve starts (14px radius), 7px up from the bottom edge. */
+  .project-copy .project-copy-footer .link-chevron { margin: 0 0 7px auto; min-height: 0; padding-block: 0; line-height: 1.2; }
+}
 @media (min-width: 1069px) {
   .project-section > :is(.photo-carousel, .home-video) { align-self: end; }
 }
@@ -1615,9 +1686,11 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
     grid-template-areas: "image" "copy";
     gap: 24px;
   }
+  /* Text under the photo starts at the middle of the photo's 18px corner radius (9px in). */
   .project-layout .project-copy { padding-block: 0; }
+  .project-layout :is(.project-copy, .presentation-copy) { padding-inline: 9px; }
 }
-/* On tablet, the stats line up with the description instead of the image. */
+/* On tablet, the stats stay compact instead of stretching with the image. */
 @media (min-width: 735px) and (max-width: 1068px) {
   .project-copy .project-meta { max-width: 40ch; }
 }
@@ -1626,7 +1699,137 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   .project-layout .presentation-copy { padding-block-start: var(--project-copy-top-inset); }
 }
 .project-copy :is(h2, .project-desc) { max-width: 40ch; }
+/* Below the image, the text runs its full width. */
+@media (max-width: 1068px) {
+  .project-copy :is(h2, .project-desc) { max-width: none; }
+}
 .project-layout :is(.slide-eyebrow, .project-copy .eyebrow) { margin: 0 0 10px; }
+
+/* Tablet and mobile: an Apple-style sheet. It slides up from the bottom, has a
+   rounded top, and can be pulled down to close (see bindSheetDrag). */
+@media (max-width: 1068px) {
+  .modal-overlay, .modal-overlay.is-expanded {
+    --sheet-gap: 10px;
+    padding: var(--sheet-gap) 0 0;
+    transition: background-color 500ms cubic-bezier(.32, .72, 0, 1);
+  }
+  .modal-overlay .modal-panel:is(.is-selection, .is-presentation) {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 28px 28px 0 0;
+    box-shadow: none;
+    transform: translateY(0);
+    transition: transform 500ms cubic-bezier(.32, .72, 0, 1);
+  }
+  .modal-panel::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: 99px;
+    background: var(--muted);
+    opacity: .45;
+    pointer-events: none;
+  }
+  .modal-overlay.is-closing { opacity: 1; background-color: transparent; transition-duration: 320ms; }
+  .modal-overlay .modal-panel.is-closing:is(.is-selection, .is-presentation) {
+    transform: translateY(100%);
+    transition-duration: 320ms;
+  }
+  @starting-style {
+    .modal-overlay { opacity: 1; background-color: transparent; }
+    .modal-overlay .modal-panel:is(.is-selection, .is-presentation) { transform: translateY(100%); }
+  }
+  .modal-panel .presentation-bar { cursor: grab; user-select: none; -webkit-user-select: none; }
+  .modal-overlay [data-action="presentation-expand"] { display: none; }
+}
+@media (min-width: 735px) and (max-width: 1068px) {
+  .modal-overlay .modal-panel .presentation-body.project-layout {
+    /* Keep the whole image visible between the header and slide navigation. */
+    --slide-media-height: max(0px, calc(100dvh - var(--sheet-gap) - 2 * var(--modal-content-inset)
+      - 2 * var(--circle-control-size) - 2 * var(--modal-gap)));
+    grid-template-columns: minmax(0, min(72%, calc(var(--slide-media-height) * 16 / 9))) minmax(0, 1fr);
+  }
+}
+/* Leaves sideways swipes to the slides; the browser still scrolls up and down. */
+.presentation-gallery { touch-action: pan-y pinch-zoom; }
+/* Short desktop windows: the modal is as tall as its slide, up to the window
+   height. */
+@media (min-width: 1069px) and (max-height: 700px) {
+  .modal-overlay:not(.is-expanded) .modal-panel.is-presentation {
+    width: 100%;
+    max-width: 1600px;
+    max-height: 100%;
+    aspect-ratio: auto;
+  }
+  .modal-overlay:not(.is-expanded) .modal-view--presentation {
+    position: relative;
+    flex: 0 1 auto;
+  }
+  .modal-overlay:not(.is-expanded) .presentation-body.project-layout {
+    /* Keep the whole image visible between the header and slide navigation. */
+    --slide-media-height: max(0px, calc(100dvh - 32px - 2 * var(--modal-content-inset)
+      - 2 * var(--circle-control-size) - 2 * var(--modal-gap)));
+    flex: 0 1 auto;
+    grid-template-columns: minmax(0, min(72%, calc(var(--slide-media-height) * 16 / 9))) minmax(0, 1fr);
+  }
+}
+/* Full-width modals (the tablet/phone sheet and the expanded view) keep the home page's
+   own screen-edge margin, not the halved one used by the floating desktop modal. */
+@media (max-width: 1068px) {
+  .modal-panel { --modal-content-inset: 6.25vw; }
+}
+.modal-overlay.is-expanded .modal-panel {
+  --modal-content-inset: max(6.25vw, calc((100vw - 1464px) / 2));
+}
+/* Desktop: both modals (project picker and slides) share one size that hugs the 16:9
+   slide image: header, image and page controls with equal gaps, no spare white space. */
+@media (min-width: 1069px) {
+  /* The modal sits the same distance from the screen edge as the page content does
+     (6.25vw, growing once the 1464px content column stops growing). */
+  .modal-overlay { container-type: size; --modal-margin: max(6.25vw, calc((100vw - 1464px) / 2)); }
+  .modal-overlay:not(.is-expanded) { padding: min(var(--modal-margin), 10vh) var(--modal-margin); }
+  .modal-overlay:not(.is-expanded) .modal-panel {
+    --panel-w: min(100cqw, 1464px); /* cq units already exclude the overlay padding */
+    --media-h: max(0px, calc(100cqh - 2 * var(--modal-content-inset)
+      - 2 * var(--circle-control-size) - 2 * var(--modal-gap)));
+    --image-w: min(0.72 * (var(--panel-w) - 2 * var(--modal-content-inset) - clamp(24px, 3vw, 48px)), var(--media-h) * 16 / 9);
+    width: var(--panel-w);
+    max-width: none;
+    /* Both modals are at least as tall as the slide needs; the picker grows only if its
+       cards need more room, so nothing gets cut off. */
+    height: auto;
+    min-height: calc(2 * var(--modal-content-inset) + 2 * var(--circle-control-size)
+      + 2 * var(--modal-gap) + var(--image-w) * 9 / 16);
+    max-height: none;
+    aspect-ratio: auto;
+  }
+  .modal-overlay:not(.is-expanded) :is(.modal-view--presentation, .modal-view--selection) {
+    position: relative;
+    inset: auto;
+    flex: 1 0 auto;
+  }
+}
+/* Where there is enough height, tablet slides stack like the home page. */
+@media (min-width: 735px) and (max-width: 1068px) and (min-height: 700px) and (max-aspect-ratio: 6 / 5) {
+  .modal-overlay .modal-panel .presentation-body.project-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "image" "copy";
+    align-content: start;
+    gap: 24px;
+  }
+  .project-layout .presentation-copy { max-width: none; padding-block-start: 0; }
+}
+@media (max-width: 734px) {
+  .project-layout .presentation-copy { max-width: none; }
+}
 
 @media (max-width: 734px) {
   .project-layout {
@@ -1729,8 +1932,26 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
     background: var(--frost-solid);
   }
 }
-@media (max-width: 734px) {
-  .photo-controls .gallery-dots button { width: clamp(16px, 6vw, 24px); padding: 0; }
+/* Tablet and mobile: swipe the photo, with small dots below it instead of
+   controls on top. */
+@media (max-width: 1068px) {
+  .photo-carousel { background: transparent; }
+  .photo-carousel .gallery-card { border-radius: 18px; }
+  .photo-controls {
+    position: static;
+    transform: none;
+    width: auto;
+    margin-block: 8px -8px;
+  }
+  .photo-controls .gallery-arrow { display: none; }
+  [data-theme] .photo-controls .gallery-dots {
+    height: 28px;
+    padding: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .photo-controls .gallery-dots button { width: 24px; height: 28px; padding: 0; }
 }
 .home-video > :is(img, iframe) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
 /* Bleeds past the card edge, which crops it; otherwise the player's white
@@ -1760,7 +1981,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   display: grid;
   justify-content: center;
   width: calc(100% - 24px);
-  padding-block: 24px 8px;
+  padding-block: clamp(26px, 4vw, 64px) 8px; /* top margin = the page's bottom margin */
 }
 .appearance-bar {
   display: flex;
@@ -2262,8 +2483,10 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
       <article class="project-section project-layout" data-project-section="${project.id}">
         ${project.video ? projectVideo(project) : projectGallery(project, linkLabel)}
         <div class="project-copy">
-          <p class="eyebrow">${project.category}</p>
-          <h2>${project.title}</h2>
+          <div class="project-heading">
+            <img class="app-icon" src="le-app-icon.webp" alt="" width="64" height="64" decoding="async">
+            <h2>${project.title}</h2>
+          </div>
           <p class="project-desc">${project.description}</p>
           <div class="project-copy-footer">
             <div class="project-meta">
@@ -2305,9 +2528,9 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 
   /* --------------------------------------------------------- modal views */
 
-  function modalHeader(title, backLabel, fullscreen = false) {
+  function modalHeader(title, backLabel, fullscreen = false, appIcon = false) {
     return `<header class="presentation-bar">
-        <h2 class="presentation-title" id="modal-heading">${title}</h2>
+        <h2 class="presentation-title" id="modal-heading">${appIcon ? '<img class="app-icon" src="le-app-icon.webp" alt="" width="32" height="32" decoding="async"><span>' + title + '</span>' : title}</h2>
         <div class="presentation-meta">
           ${backLabel ? `<button class="presentation-header-button" type="button" data-action="presentation-back" aria-label="${backLabel}" title="${backLabel}"><span>${icons.grid}</span></button>` : ''}
           ${fullscreen ? `<button class="presentation-header-button" type="button" data-action="presentation-expand" aria-label="Expand presentation" title="Expand presentation"><span>${icons.expand}</span></button>` : ''}
@@ -2320,7 +2543,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
     const view = document.createElement('div');
     view.className = 'modal-view modal-view--selection';
     view.innerHTML = `
-      ${modalHeader('Inside the concept.')}
+      ${modalHeader('Inside the concept.', undefined, false, true)}
       <div class="case-scroll-area">
         <div class="case-grid" id="case-list">
         ${project.caseStudies
@@ -2376,16 +2599,19 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
       const scrollTop = list.scrollTop;
       updateStacking();
       list.scrollTop = scrollTop;
-      const height = list.clientHeight;
-      extent = list.scrollHeight - height;
+      // The list is padded to make room for card shadows; ignore that here.
+      const { paddingTop, paddingBottom } = getComputedStyle(list);
+      const top = parseFloat(paddingTop);
+      const height = list.clientHeight - top - parseFloat(paddingBottom);
+      extent = list.scrollHeight - list.clientHeight;
       rail.hidden = extent <= 0 || !height;
       const lastCard = list.lastElementChild;
-      const cardsEnd = lastCard ? lastCard.offsetTop + lastCard.offsetHeight : 0;
+      const cardsEnd = lastCard ? lastCard.offsetTop + lastCard.offsetHeight - top : 0;
       // Allow a 32px gap and the full 44px button target below the last row.
       backButton.hidden = extent > 0 || !lastCard || height - cardsEnd < 76;
       if (!backButton.hidden) backButton.style.setProperty('--cards-end', cardsEnd + 'px');
       if (rail.hidden) return;
-      const length = Math.min(height, Math.max(28, height * height / list.scrollHeight));
+      const length = Math.min(height, Math.max(28, height * height / (height + extent)));
       travel = height - length;
       thumb.style.height = length + 'px';
       positionThumb();
@@ -2450,7 +2676,6 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
         </div>
         <div class="presentation-copy">
           ${study.slides.map((item, i) => `
-            <p class="slide-eyebrow" data-slide="${i}" aria-hidden="${i !== slide}">${item.eyebrow}</p>
             <h2 id="presentation-title-${i}" data-slide="${i}" aria-hidden="${i !== slide}">${item.title}</h2>
             <p class="slide-body" data-slide="${i}" aria-hidden="${i !== slide}">${item.body}</p>`).join('')}
         </div>
@@ -2540,8 +2765,152 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 
     if (route.view === 'presentation') initPresentation(view, route);
     else modal.releaseScrollbar = bindCaseScrollbar(view);
+    bindSheetDrag(modal);
     updateDialog(route);
     requestAnimationFrame(focusModal);
+  }
+
+  /* Pull down to close the tablet and mobile sheet. It follows the finger, then
+     a spring carries on at the finger's speed, either closing or going back. */
+  function bindSheetDrag(target) {
+    const { overlay, panel } = target;
+    const isSheet = window.matchMedia('(max-width: 1068px)');
+    let y = 0;
+    let frame = 0;
+    let drag = null;
+
+    function paint(value) {
+      y = value;
+      const progress = Math.min(1, y / panel.offsetHeight);
+      panel.style.transform = `translateY(${y}px)`;
+      overlay.style.backgroundColor = `rgba(0, 0, 0, ${0.48 * (1 - progress)})`;
+    }
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    /* Hand the panel back to the stylesheet. */
+    function release() {
+      stop();
+      drag = null;
+      for (const element of [overlay, panel]) {
+        element.style.transition = '';
+        element.style.transform = '';
+        element.style.backgroundColor = '';
+      }
+    }
+    function dismiss() {
+      target.sheet.dismissed = true;
+      goHome();
+    }
+
+    /* Critically damped spring: no bounce, starts at the release speed. */
+    function springTo(end, velocity) {
+      stop();
+      const finish = () => (end ? dismiss() : release());
+      if (reducedMotion()) return finish();
+      const omega = (2 * Math.PI) / 0.35;
+      const from = y - end;
+      const rate = velocity + omega * from;
+      const start = performance.now();
+      const step = (now) => {
+        const t = Math.max(0, now - start) / 1000;
+        const offset = (from + rate * t) * Math.exp(-omega * t);
+        const done = end ? offset > -1 : Math.abs(offset) < 0.5 && t > 0.05;
+        if (done) return finish();
+        paint(Math.max(0, end + offset));
+        frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }
+
+    function begin(clientY) {
+      /* Catch the sheet wherever it is, even part-way through opening. */
+      const live = new DOMMatrixReadOnly(getComputedStyle(panel).transform).m42;
+      stop();
+      overlay.style.transition = 'none';
+      panel.style.transition = 'none';
+      paint(live);
+      drag = { grab: clientY - live, points: [] };
+      track(clientY);
+    }
+    function track(clientY) {
+      const now = performance.now();
+      drag.points = drag.points.filter((point) => now - point.time < 100);
+      drag.points.push({ y: clientY, time: now });
+      paint(Math.max(0, clientY - drag.grab));
+    }
+    function end(cancelled) {
+      if (!drag) return;
+      const now = performance.now();
+      const points = drag.points.filter((point) => now - point.time < 100);
+      const first = points[0];
+      const last = points.at(-1);
+      const time = first && last.time - first.time;
+      const velocity = time > 0 ? ((last.y - first.y) / time) * 1000 : 0;
+      drag = null;
+      /* Where a flick would coast to, as in Apple's scrolling. */
+      const landing = y + (velocity / 1000) * (0.998 / 0.002);
+      const close = !cancelled && velocity >= 0 && landing > panel.offsetHeight / 2;
+      springTo(close ? panel.offsetHeight : 0, velocity);
+    }
+
+    /* Touch: from anywhere on the sheet, once its content is at the top. */
+    let touch = null;
+    panel.addEventListener('touchstart', (event) => {
+      if (event.touches.length > 1) {
+        touch = null;
+        end(true);
+        return;
+      }
+      if (!isSheet.matches || closing || event.target.closest('.case-scroll-rail')) return;
+      const { clientX, clientY } = event.touches[0];
+      const scroller = event.target.closest('.presentation-body, .case-grid');
+      touch = { x: clientX, y: clientY, scroller };
+      if (frame) begin(clientY);
+    }, { passive: true });
+    panel.addEventListener('touchmove', (event) => {
+      if (!touch) return;
+      const { clientX, clientY } = event.touches[0];
+      if (!drag) {
+        const dx = clientX - touch.x;
+        const dy = clientY - touch.y;
+        if (Math.hypot(dx, dy) < 4) return;
+        if (dy <= Math.abs(dx) || touch.scroller?.scrollTop > 0 || !event.cancelable) {
+          touch = null; /* A sideways swipe or a normal scroll. */
+          return;
+        }
+        begin(clientY);
+      }
+      event.preventDefault();
+      track(clientY);
+    }, { passive: false });
+    for (const type of ['touchend', 'touchcancel']) {
+      panel.addEventListener(type, () => {
+        touch = null;
+        end(type === 'touchcancel');
+      });
+    }
+
+    /* Mouse: from the bar at the top. */
+    panel.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch' || event.button !== 0 || !isSheet.matches || closing) return;
+      const top = panel.getBoundingClientRect().top;
+      const onBar = event.target.closest('.presentation-bar') || event.clientY - top < 24;
+      if (!onBar || event.target.closest('button')) return;
+      panel.setPointerCapture(event.pointerId);
+      begin(event.clientY);
+    });
+    panel.addEventListener('pointermove', (event) => {
+      if (drag && event.pointerType !== 'touch') track(event.clientY);
+    });
+    for (const type of ['pointerup', 'pointercancel']) {
+      panel.addEventListener(type, (event) => {
+        if (event.pointerType !== 'touch') end(type === 'pointercancel');
+      });
+    }
+
+    target.sheet = { stop, release, dismissed: false };
   }
 
   function initPresentation(view, route) {
@@ -2637,6 +3006,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
       return;
     }
     modal.releaseScrollbar?.();
+    modal.sheet.stop();
     overlayRoot.innerHTML = '';
     overlayRoot.hidden = true;
     modal = null;
@@ -2651,6 +3021,11 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
     if (!modal || closing) return;
 
     closing = true;
+    if (modal.sheet.dismissed) {
+      finishClose();
+      return;
+    }
+    modal.sheet.release();
     setExpanded(modal.overlay, false);
     modal.overlay.classList.add('is-closing');
     modal.panel.classList.add('is-closing');
@@ -2887,6 +3262,51 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
       goToSlide(total - 1);
     }
   });
+
+  /* Two-finger trackpad swipe: one photo or slide per gesture. */
+  const wheelSwipe = { target: null, distance: 0, last: 0, time: 0, movedAt: 0, done: false };
+  document.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey || event.shiftKey) return;
+      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      const target = modal
+        ? modal.mode === 'presentation' && event.target.closest('.presentation-gallery')
+        : event.target.closest('[data-gallery]');
+      if (!target) return;
+      event.preventDefault(); /* Otherwise the browser goes back a page. */
+
+      const swipe = wheelSwipe;
+      const size = Math.abs(event.deltaX);
+      const now = event.timeStamp;
+      /* Momentum only fades, so a pause or a fresh push is a new swipe. */
+      const settled = !swipe.done || now - swipe.movedAt > 400;
+      const paused = now - swipe.time > 150;
+      const pushed = swipe.done && size > swipe.last * 1.5 + 8;
+      const turned = swipe.distance * event.deltaX < 0;
+      if (target !== swipe.target || turned || (settled && (paused || pushed))) {
+        swipe.target = target;
+        swipe.distance = 0;
+        swipe.done = false;
+      }
+      swipe.time = now;
+      swipe.last = size;
+      swipe.distance += event.deltaX;
+      if (swipe.done || Math.abs(swipe.distance) < 40) return;
+
+      swipe.done = true;
+      swipe.movedAt = now;
+      const step = swipe.distance > 0 ? 1 : -1;
+      if (modal) {
+        moveSlide(step);
+      } else {
+        const projectId = target.dataset.gallery;
+        const gallery = homeGalleries.get(projectId);
+        if (gallery) setCarousel(projectId, gallery.index + step);
+      }
+    },
+    { passive: false }
+  );
 
   /* Swipe: homepage carousels and presentation slides. */
   let swipeStart = null;
