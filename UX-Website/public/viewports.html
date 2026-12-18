@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Viewport tester</title>
+<style>
+  :root { color-scheme: light; --paper:#fff; --band:#f5f5f7; --ink:#1d1d1f; --line:#d2d2d7; --panel: 232px; font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; background: var(--paper); color: var(--ink); overflow: hidden; }
+  /* HIG: sidebar floats above content in a glass layer; content extends beneath it */
+  aside { position: fixed; z-index: 3; top: 10px; bottom: 10px; left: 10px; width: var(--panel); padding: 48px 10px 14px; overflow-y: auto; border-radius: 18px;
+    background: color-mix(in srgb, var(--band) 70%, transparent); -webkit-backdrop-filter: blur(40px) saturate(190%); backdrop-filter: blur(40px) saturate(190%);
+    border: .5px solid color-mix(in srgb, var(--ink) 16%, transparent); box-shadow: inset 0 .5px 0 rgba(255,255,255,.35), 0 12px 40px rgba(0,0,0,.22);
+    transition: transform .45s cubic-bezier(.32,.72,0,1), opacity .3s ease; }
+  body.hidden aside { transform: translateX(calc(-100% - 20px)); opacity: 0; pointer-events: none; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0 8px 4px; }
+  h2 { font-size: 11px; letter-spacing: 0; opacity: .5; margin: 18px 8px 6px; font-weight: 600; }
+  .group { background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 10px; padding: 4px 10px; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+  .line + .line { border-top: .5px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+  .line > span { opacity: .75; }
+  select { width: 100%; font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+  select.device { margin-top: 8px; }
+  .seg { display: flex; padding: 2px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .seg button { flex: 1; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; font-weight: 500; padding: 4px 0; border-radius: 7px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 .5px 2px rgba(0,0,0,.25); }
+  .big { font-size: 22px; font-weight: 600; margin: 14px 8px 0; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .sub { margin: 0 8px; opacity: .5; font-size: 12px; }
+  input[type=checkbox] { accent-color: AccentColor; width: 16px; height: 16px; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  input[type=number] { width: 62px; padding: 4px 6px; font: inherit; border-radius: 6px; text-align: right; }
+  button.tool { padding: 4px 9px; border: .5px solid color-mix(in srgb, var(--ink) 20%, transparent); border-radius: 6px; background: color-mix(in srgb, var(--paper) 80%, transparent); font: inherit; cursor: pointer; }
+  #toggle { position: fixed; top: 18px; left: 20px; z-index: 4; }
+  main { background: var(--paper); position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; padding: 48px 16px 16px calc(var(--panel) + 36px); transition: padding .45s cubic-bezier(.32,.72,0,1);  }
+  .stage { position: relative; }
+  iframe { position: absolute; top: 0; left: 0; border: .5px solid var(--line); background: #fff; transform-origin: 0 0; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+  body.hidden main { padding-left: 16px; }
+  #label { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); opacity: .6; font-variant-numeric: tabular-nums; pointer-events: none; }
+</style>
+</head>
+<body>
+<button id="toggle" class="tool" title="Hide / show sidebar (H)" aria-label="Toggle sidebar"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1" y="1" width="14" height="12" rx="2.5"/><path d="M5.5 1v12"/></svg></button>
+<div id="label"></div>
+<aside id="panel"></aside>
+<main><div class="stage" id="stage"><iframe id="frame" src="/"></iframe></div></main>
+<script>
+const groups = {
+  Large:  [["Max", 1440, 900], ["Medium", 1250, 800], ["Min", 1069, 700]],
+  Medium: [["Max", 1068, 800], ["Medium", 820, 1180], ["Min", 735, 1024]],
+  Small:  [["Max", 734, 900], ["Medium", 430, 932], ["Min", 320, 568]]
+};
+const panel = document.getElementById("panel"), frame = document.getElementById("frame"), stage = document.getElementById("stage"), label = document.getElementById("label");
+let w = 1440, h = 900, fit = true;
+if (location.hash.length > 1) frame.src = "/" + location.hash; // open on the route that was requested
+
+const MODE_ICONS = {light: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="7" cy="7" r="2.6"/><path d="M7 .8v1.4M7 11.8v1.4M.8 7h1.4M11.8 7h1.4M2.6 2.6l1 1M10.4 10.4l1 1M11.4 2.6l-1 1M3.6 10.4l-1 1"/></svg>', dark: '<svg width="13" height="14" viewBox="0 0 13 14" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M11.6 8.6A5.4 5.4 0 0 1 5 2a5.4 5.4 0 1 0 6.6 6.6Z"/></svg>'};
+const ICONS = {"Large": "<svg width=\"15\" height=\"12\" viewBox=\"0 0 15 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"><rect x=\".6\" y=\".6\" width=\"13.8\" height=\"8.4\" rx=\"1.6\"/><path d=\"M4.5 11.4h6\"/></svg>", "Medium": "<svg width=\"11\" height=\"14\" viewBox=\"0 0 11 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"><rect x=\".6\" y=\".6\" width=\"9.8\" height=\"12.8\" rx=\"2\"/><path d=\"M4.4 11.4h2.2\"/></svg>", "Small": "<svg width=\"8\" height=\"14\" viewBox=\"0 0 8 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.2\"><rect x=\".6\" y=\".6\" width=\"6.8\" height=\"12.8\" rx=\"1.8\"/><path d=\"M3 11.6h2\"/></svg>"};
+let theme = "";
+let cat = "Large";
+function render() {
+  panel.innerHTML = `<h2 style="margin-top:0">Device</h2>
+   <div class="seg">${Object.keys(groups).map(g => `<button data-cat="${g}" aria-pressed="${g === cat}" title="${g}" aria-label="${g}">${ICONS[g]}</button>`).join("")}</div>
+   <select class="device" id="dev" aria-label="Device">${groups[cat].map(([n, a, b], i) => `<option value="${i}">${n} width · ${a}×${b}</option>`).join("")}</select>
+   <h2>Appearance</h2>
+   <div class="seg" id="mode">${["light", "dark"].map(m => `<button data-mode="${m}" aria-pressed="false" title="${m}" aria-label="${m}">${MODE_ICONS[m]}</button>`).join("")}</div>
+   <h2>Custom size</h2>
+   <div class="group"><div class="line"><span>Width</span><input id="cw" type="number" min="200"></div><div class="line"><span>Height</span><input id="ch" type="number" min="200"></div></div>
+   <h2>Options</h2>
+   <div class="group"><div class="line"><span>Scale to fit</span><input type="checkbox" id="fit" ${fit ? "checked" : ""}></div></div>
+   <div class="row" style="margin-top:8px"><button class="tool" id="rot" style="flex:1">Rotate</button><button class="tool" id="reload" style="flex:1">Reload</button></div>
+   <p class="sub" style="margin-top:14px">Press H to hide the sidebar.</p>`;
+  const i = groups[cat].findIndex(([, a, b]) => a === w && b === h);
+  document.getElementById("dev").value = i;
+  if (i < 0) document.getElementById("dev").selectedIndex = -1;
+  panel.querySelectorAll(".seg button").forEach(b => b.onclick = () => { cat = b.dataset.cat; const [, a, c] = groups[cat][0]; w = a; h = c; render(); apply(); });
+  document.getElementById("dev").onchange = e => { const [, a, c] = groups[cat][+e.target.value]; w = a; h = c; apply(); };
+  document.getElementById("cw").onchange = e => { w = Math.max(200, +e.target.value); apply(); };
+  document.getElementById("ch").onchange = e => { h = Math.max(200, +e.target.value); apply(); };
+  document.getElementById("rot").onclick = () => { [w, h] = [h, w]; apply(); };
+  document.getElementById("reload").onclick = () => frame.contentWindow.location.reload();
+  document.getElementById("fit").onchange = e => { fit = e.target.checked; apply(); };
+  panel.querySelectorAll("#mode button").forEach(b => b.onclick = () => { const d = frame.contentDocument, r = d && d.getElementById("appearance-" + b.dataset.mode); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } syncTheme(); });
+  theme = "";
+}
+render();
+
+function apply() {
+  const hiddenNow = document.body.classList.contains("hidden");
+  if (hiddenNow) { // normal site: full viewport, no tester chrome
+    frame.style.width = innerWidth + "px"; frame.style.height = innerHeight + "px"; frame.style.transform = "none";
+    stage.style.width = innerWidth + "px"; stage.style.height = innerHeight + "px";
+  } else {
+    const availW = innerWidth - (232 + 36 + 16), availH = innerHeight - 48 - 16 - 16;
+    const s = fit ? Math.min(1, availW / w, availH / h) : 1;
+    frame.style.width = w + "px"; frame.style.height = h + "px"; frame.style.transform = `scale(${s})`;
+    stage.style.width = w * s + "px"; stage.style.height = h * s + "px";
+    label.textContent = `${w} × ${h}` + (s < 1 ? ` · ${Math.round(s * 100)}%` : "");
+    window._s = s;
+  }
+  const s = window._s || 1;
+  document.getElementById("cw").value = w; document.getElementById("ch").value = h;
+  const dev = document.getElementById("dev"), i = groups[cat].findIndex(([, a, b]) => a === w && b === h);
+  dev.selectedIndex = i;
+}
+const toggle = () => { document.body.classList.toggle("hidden"); apply(); siteSwitch(); };
+document.getElementById("toggle").onclick = toggle;
+addEventListener("keydown", e => { if ((e.key === "h" || e.key === "H") && !/INPUT/.test(e.target.tagName)) toggle(); });
+addEventListener("resize", apply);
+apply();
+// Follow the site's own Light/Dark mode
+function syncTheme() {
+  try {
+    const de = frame.contentDocument.documentElement, cs = frame.contentWindow.getComputedStyle(de);
+    const key = cs.colorScheme + cs.getPropertyValue("--paper");
+    if (key === theme) return; theme = key;
+    const r = document.documentElement.style;
+    ["--paper", "--band", "--ink", "--line"].forEach(v => r.setProperty(v, cs.getPropertyValue(v).trim()));
+    const dark = cs.colorScheme.includes("dark");
+    r.colorScheme = dark ? "dark" : "light";
+    document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.mode === "dark") === dark));
+  } catch (e) {}
+}
+// The sidebar owns the Light/Dark switch while it is open; the normal site shows its own when the sidebar is hidden
+function siteSwitch() {
+  try {
+    const d = frame.contentDocument; let st = d.getElementById("vt-hide-switch");
+    if (!st) { st = d.createElement("style"); st.id = "vt-hide-switch"; st.textContent = ""; d.head.appendChild(st); }
+    st.disabled = document.body.classList.contains("hidden");
+  } catch (e) {}
+}
+frame.addEventListener("load", () => { syncTheme(); siteSwitch(); });
+setInterval(syncTheme, 200);
+</script>
+<style>
+  /* polish pass */
+  :root { --paper:#fff; }
+  main { background: var(--band); }
+  body.hidden main { padding-left: 16px; }
+  aside { top: 12px; bottom: 12px; left: 12px; border-radius: 22px; padding: 56px 14px 16px;
+    background: color-mix(in srgb, var(--paper) 58%, transparent);
+    box-shadow: inset 0 .5px 0 rgba(255,255,255,.5), 0 0 0 .5px color-mix(in srgb, var(--ink) 8%, transparent), 0 18px 50px rgba(0,0,0,.14); border: 0; }
+  #toggle { top: 22px; left: 24px; width: 30px; height: 26px; padding: 0; display: grid; place-items: center; border: 0; background: none; opacity: .65; }
+  #toggle:hover { opacity: 1; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  h1 { font-size: 17px; letter-spacing: -.01em; margin: 0 6px 2px; }
+  .big { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin: 6px 6px 0; }
+  .sub { margin: 2px 6px 0; }
+  h2 { margin: 22px 6px 8px; font-size: 12px; opacity: .45; }
+  .seg { padding: 2px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 8%, transparent); gap: 2px; }
+  .seg button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0 6px; border-radius: 8px; font-size: 11px; }
+  .seg button b { font-weight: 500; }
+  .seg button[aria-pressed="true"] { background: var(--paper); box-shadow: 0 .5px 1px rgba(0,0,0,.18), 0 1px 4px rgba(0,0,0,.08); }
+  select { appearance: none; -webkit-appearance: none; border: 0; padding: 8px 28px 8px 10px; border-radius: 9px; color: inherit; background: color-mix(in srgb, var(--ink) 8%, transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='12' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 4.5 4 2l2.5 2.5M1.5 7.5 4 10l2.5-2.5'/%3E%3C/svg%3E") no-repeat right 9px center; }
+  .group { background: color-mix(in srgb, var(--paper) 70%, transparent); border-radius: 12px; padding: 2px 12px; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--ink) 9%, transparent); }
+  .line { min-height: 34px; }
+  input[type=number] { border: 0; background: color-mix(in srgb, var(--ink) 7%, transparent); color: inherit; padding: 4px 8px; }
+  input[type=number]::-webkit-inner-spin-button { display: none; }
+  button.tool { border: 0; background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 9px; padding: 7px 10px; color: inherit; }
+  button.tool:hover { background: color-mix(in srgb, var(--ink) 13%, transparent); }
+  #label { z-index: 2; left: calc((var(--panel) + 36px + 100vw - 16px) / 2); top: 16px; padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--paper) 70%, transparent); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--ink) 10%, transparent); opacity: 1; font-size: 12px; color: color-mix(in srgb, var(--ink) 65%, transparent); backdrop-filter: blur(20px); }
+  iframe { border: 0; border-radius: 10px; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--ink) 14%, transparent), 0 24px 60px rgba(0,0,0,.18); }
+  .stage { border-radius: 10px; }
+</style>
+<style>
+  body.hidden main { padding: 0; overflow: hidden; background: var(--paper); }
+  body.hidden iframe { border-radius: 0; box-shadow: none; }
+  body.hidden .stage { border-radius: 0; }
+  body.hidden #label { display: none; }
+  body.hidden #toggle { background: color-mix(in srgb, var(--paper) 72%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--ink) 14%, transparent), 0 4px 14px rgba(0,0,0,.15); opacity: .9; }
+</style>
+</body>
+</html>
+<style>
+@media (prefers-reduced-motion: reduce) { aside, main { transition: opacity .2s ease; } }
+@media (prefers-reduced-transparency: reduce) { aside { background: var(--paper); backdrop-filter: none; -webkit-backdrop-filter: none; } }
+</style>
