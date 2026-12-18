@@ -621,7 +621,6 @@ button {
   /* Half of the home page's screen-edge margin (6.25vw, 90px at 1440px): 3.125vw, up to 45px.
      Wider screens keep 45px because the modal is itself capped at 1464px. */
   --modal-content-inset: min(3.125vw, 45px);
-  --modal-gap: 14px; /* space between elements inside the modal */
   position: relative;
   display: flex;
   flex: none;
@@ -654,6 +653,9 @@ button {
   box-shadow: none;
 }
 @media (min-width: 735px) {
+  /* Full screen: header, image and controls stay together with the fixed gap, centred. */
+  .is-expanded .modal-view--presentation { justify-content: center; }
+  .is-expanded .presentation-body.project-layout { flex: none; }
   .is-expanded .presentation-body.project-layout {
     /* Fit the 16:9 image between the header and slide navigation. */
     --slide-media-height: max(0px, calc(100dvh - 2 * min(var(--modal-content-inset), 90px)
@@ -1787,8 +1789,12 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   .modal-panel { --modal-content-inset: 6.25vw; }
 }
 .modal-overlay.is-expanded .modal-panel {
+  /* Sides line up with the home page's content column. Top, bottom and the gaps between
+     elements stay at their 90px / 45px maximum instead of growing on bigger screens. */
   --modal-content-inset: max(6.25vw, calc((100vw - 1464px) / 2));
 }
+/* The space between title bar, image and page controls is half the modal's edge padding. */
+.modal-panel { --modal-gap: calc(min(var(--modal-content-inset), 90px) / 2); }
 /* Desktop: both modals (project picker and slides) share one size that hugs the 16:9
    slide image: header, image and page controls with equal gaps, no spare white space. */
 @media (min-width: 1069px) {
