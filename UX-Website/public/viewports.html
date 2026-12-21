@@ -64,7 +64,7 @@ function render() {
    <div class="seg">${Object.keys(groups).map(g => `<button data-cat="${g}" aria-pressed="${g === cat}" title="${g}" aria-label="${g}">${ICONS[g]}</button>`).join("")}</div>
    <select class="device" id="dev" aria-label="Device">${groups[cat].map(([n, a, b], i) => `<option value="${i}">${n} width · ${a}×${b}</option>`).join("")}</select>
    <h2>Appearance</h2>
-   <div class="seg" id="mode">${["light", "dark"].map(m => `<button data-mode="${m}" aria-pressed="false" title="${m}" aria-label="${m}">${MODE_ICONS[m]}</button>`).join("")}</div>
+   <select class="device" id="mode" aria-label="Appearance"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
    <h2>Custom size</h2>
    <div class="group"><div class="line"><span>Width</span><input id="cw" type="number" min="200"></div><div class="line"><span>Height</span><input id="ch" type="number" min="200"></div></div>
    <h2>Options</h2>
@@ -81,7 +81,10 @@ function render() {
   document.getElementById("rot").onclick = () => { [w, h] = [h, w]; apply(); };
   document.getElementById("reload").onclick = () => frame.contentWindow.location.reload();
   document.getElementById("fit").onchange = e => { fit = e.target.checked; apply(); };
-  panel.querySelectorAll("#mode button").forEach(b => b.onclick = () => { const d = frame.contentDocument, r = d && d.getElementById("appearance-" + b.dataset.mode); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } syncTheme(); });
+  const modeSel = document.getElementById("mode");
+  const readMode = () => { try { modeSel.value = frame.contentWindow.getAppearance(); } catch (e) {} };
+  readMode(); frame.addEventListener("load", readMode);
+  modeSel.onchange = () => { try { frame.contentWindow.setAppearance(modeSel.value); } catch (e) {} theme = ""; syncTheme(); };
   theme = "";
 }
 render();
@@ -119,7 +122,6 @@ function syncTheme() {
     ["--paper", "--band", "--ink", "--line"].forEach(v => r.setProperty(v, cs.getPropertyValue(v).trim()));
     const dark = cs.colorScheme.includes("dark");
     r.colorScheme = dark ? "dark" : "light";
-    document.querySelectorAll("#mode button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.mode === "dark") === dark));
   } catch (e) {}
 }
 // The sidebar owns the Light/Dark switch while it is open; the normal site shows its own when the sidebar is hidden
