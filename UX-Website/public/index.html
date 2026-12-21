@@ -21,6 +21,26 @@
       document.documentElement.dataset.theme = theme;
       document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#000000' : '#ffffff';
     }
+    /* Appearance: follows the visitor's OS setting (Light / Dark) unless a mode was chosen
+       from the viewport tester's Appearance menu ("auto" = follow the OS). */
+    (() => {
+      const osDark = matchMedia('(prefers-color-scheme: dark)');
+      const chosen = () => {
+        try { const v = localStorage.getItem('appearance'); return v === 'light' || v === 'dark' ? v : 'auto'; }
+        catch (e) { return 'auto'; }
+      };
+      const apply = () => setTheme(chosen() === 'auto' ? (osDark.matches ? 'dark' : 'light') : chosen());
+      window.getAppearance = chosen;
+      window.setAppearance = (mode) => {
+        try {
+          if (mode === 'light' || mode === 'dark') localStorage.setItem('appearance', mode);
+          else localStorage.removeItem('appearance');
+        } catch (e) {}
+        apply();
+      };
+      osDark.addEventListener('change', () => { if (chosen() === 'auto') apply(); });
+      apply();
+    })();
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffffff'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%231d1d1f'/%3E%3C/svg%3E">
   <style>/* ==========================================================================
@@ -952,6 +972,79 @@ button {
   color: var(--muted);
 }
 
+
+/* --------------------------------------------------------------------------
+   Local navigation: Apple's pill menu (values read from apple.com/apple-intelligence
+   in light and apple.com/os/ios in dark). A transparent sticky bar; the current pill is
+   solid, the others are tinted and bordered.
+   -------------------------------------------------------------------------- */
+.local-nav {
+  --pill-bg: rgba(232, 232, 237, 0.5);
+  --pill-border: rgb(210, 210, 215);
+  --pill-label: rgb(29, 29, 31);
+  --pill-hover-bg: rgb(232, 232, 237);
+  --pill-hover-label: rgb(0, 0, 0);
+  --pill-active-bg: rgb(0, 0, 0);
+  --pill-active-border: rgba(217, 207, 207, 0.25);
+  --pill-active-label: rgb(255, 255, 255);
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 8px 24px; /* sits under the intro's button, centred */
+}
+:root:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .local-nav {
+  --pill-bg: rgba(255, 255, 255, 0.1);
+  --pill-border: rgba(217, 207, 207, 0.25);
+  --pill-label: rgb(245, 245, 247);
+  --pill-hover-bg: rgba(255, 255, 255, 0.15);
+  --pill-hover-label: rgb(0, 0, 0);
+  --pill-active-bg: rgb(245, 245, 247);
+  --pill-active-border: rgba(255, 255, 255, 0.4);
+  --pill-active-label: rgb(0, 0, 0);
+}
+.local-nav ul {
+  display: flex;
+  flex-wrap: nowrap; /* one row: when space runs out it scrolls sideways instead of wrapping */
+  align-items: center;
+  justify-content: safe center;
+  gap: 18px;
+  margin: 0;
+  padding: 3px max(16px, var(--project-page-gutter, 16px)); /* room for the focus outline */
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+.local-nav ul::-webkit-scrollbar { display: none; }
+.local-nav li { scroll-snap-align: center; }
+.local-nav li { flex: none; }
+.local-nav a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 15px;
+  border: 1px solid var(--pill-border);
+  border-radius: 18px;
+  background: var(--pill-bg);
+  color: var(--pill-label);
+  font: 400 14px/18px -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 150ms cubic-bezier(0.28, 0.11, 0.32, 1);
+}
+.local-nav a:hover { color: var(--pill-label); }
+.local-nav a:not([aria-pressed="true"]):hover { background: var(--pill-hover-bg); color: var(--pill-hover-label); }
+.local-nav a[aria-pressed="true"] {
+  border-color: var(--pill-active-border);
+  background: var(--pill-active-bg);
+  color: var(--pill-active-label);
+}
+.local-nav a:focus-visible { outline: 2px solid #0071e3; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .local-nav a { transition: none; } }
+.empty-page { min-height: 60vh; }
+[data-page][hidden] { display: none !important; }
+
 /* --------------------------------------------------------------------------
    Motion
    -------------------------------------------------------------------------- */
@@ -1448,7 +1541,8 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 }
 
 .intro h1 { font-weight: var(--font-weight-medium); }
-#project-sections > .project-section + .project-section { margin-top: clamp(64px, 8vw, 128px); }
+#project-sections > .project-section:not(.is-filtered-out) ~ .project-section:not(.is-filtered-out) { margin-top: clamp(64px, 8vw, 128px); }
+#project-sections > .project-section.is-filtered-out { display: none; }
 
 /* The same media frame and two-column composition in previews and slides. */
 :root { --project-image-ratio: 16 / 9; }
@@ -1984,9 +2078,13 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   stroke-width: 3.5;
 }
 .global-nav-inner {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
+  gap: 12px 18px; /* logo bar and page chips share a line while they fit, then the chips drop below */
   width: calc(100% - 24px);
+  max-width: 1260px; /* room for the logo bar and five chips on one line */
   padding-block: clamp(26px, 4vw, 64px) 8px; /* top margin = the page's bottom margin */
 }
 .appearance-bar {
@@ -2003,6 +2101,12 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   width: clamp(112px, 27vw, 172px);
   height: auto;
 }
+/* Limited space: keep only the LE drop, at the same size as on desktop. The logo file is one
+   image, so the wordmark is clipped away: the drop is the first 120 of its 1087.75 units. */
+@media (max-width: 734px) {
+  .appearance-brand { width: 19px; padding: 0; margin-inline: 12px; overflow: hidden; }
+  .appearance-brand img { width: 172px; max-width: none; height: 19px; }
+}
 .appearance-brand img + img,
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .appearance-brand img:first-child { display: none; }
 :is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .appearance-brand img + img { display: block; }
@@ -2011,7 +2115,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(var(--n, 2), 1fr);
   gap: var(--segment-gap);
   background: var(--band);
   border-radius: 999px;
@@ -2021,13 +2125,11 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  width: calc((100% - var(--segment-gap)) / 2);
+  width: calc((100% - (var(--n, 2) - 1) * var(--segment-gap)) / var(--n, 2));
   border-radius: 999px;
   background: var(--ink);
   z-index: -1;
-}
-:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .theme-options::before {
-  transform: translateX(calc(100% + var(--segment-gap)));
+  transform: translateX(calc(var(--i, 0) * (100% + var(--segment-gap))));
 }
 .theme-options label { display: grid; position: relative; cursor: pointer; }
 .theme-options input {
@@ -2087,23 +2189,18 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
             <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDg3Ljc1IDEyMCI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogIzAwMDAwMDsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgaWQ9IkxheWVyXzEtMiIgZGF0YS1uYW1lPSJMYXllciAxIj4KICAgIDxnPgogICAgICA8Zz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik01OS45OCwwQzI2Ljg3LDAsMCwyNi44NiwwLDYwczI2Ljg0LDYwLDU5Ljk1LDYwaDU2LjI3YzIuMDksMCwzLjc4LTEuNjksMy43OC0zLjc4di01Ni4xN0MxMjAsMjYuODgsOTMuMTEsMCw1OS45OCwwWk03NS42NCw5Ni43OGMtLjk4LDEuNjktMi41MywyLjk3LTQuMzcsMy42My0yLjA1LjcxLTQuMjIsMS02LjM5Ljg0LTIuMTYtLjE2LTQuMjctLjc1LTYuMi0xLjc1LTMuNTItMS42My03LjI4LTIuNTktMTEuMTMtMi45OGgwYy0yLjAyLS4zLTQuMDctLjA3LTYuMDIuNTUtMS42My41NC0yLjU0LDItNC4xLDIuNjUtMS41Ni42NS0yLjktLjE4LTIuMjgtMS45My4yOS0uOC45NC0xLjM4LDEuMzEtMi4xOC4zNi0uOC43My0xLjc0LDEuMDUtMi42MSwxLjM4LTQuMDQsMi40Ni04LjE4LDMuMjMtMTIuMzgsMy42My0xNy4wNiwxMC40OC01MS4zOSwxMC40OC01MS4zOS0yLjc4LDIuNjMtNS4zMiw1LjUxLTcuNTgsOC42LTIuMTgsMy42My0zLjE5LDExLjQ3LTIuMjUsMTIuNDEuMzIuMjQuNTkuNTUuNzkuODkuMi4zNS4zMy43My4zOSwxLjEzLjA1LjQuMDMuOC0uMDcsMS4xOS0uMS4zOS0uMjguNzUtLjUzLDEuMDctMS4wMiwxLjQ5LTUuNTEtLjI1LTcuMjUtMS43OC02LjE3LTUuNDEtLjM2LTExLjk0LDMuMTItMTYuMDQsMy40OC00LjEsMTIuODctMTAuODksMTMuNTMtMTEuNjksMC0uNDQsMS44OS00LjE0LDIuNjgtNS43My41OC0xLjQyLDEuNDgtMi42NywyLjY0LTMuNjgsMS4xNS0xLjAxLDIuNTItMS43NCw0LTIuMTIuOTUtLjI1LDMuMTYtLjgzLDMuOTIsMCwuNzYuODMtLjMzLDMuMDUtLjczLDMuOTUtMS4zMywzLjExLTIuMzcsNi4zMy0zLjEyLDkuNjItMi4wNyw3LjQ0LTMuODgsMTQuOTktNS42OSwyMi41NC0xLjgxLDcuNTUtMy42MywxNS4wNi01LjczLDIyLjU0LTEuMDIsMy44NS0yLjE4LDcuNjItMy42MywxMS4zNi0xLjE0LDMuNTYtMi41MSw3LjA0LTQuMSwxMC40Miw2LjM4LTEuNTYsMTMuMDIsMCwxOS40OC0uMjIsMy4xNi0uMDgsNi4yOS0uNjksOS4yNS0xLjgxLDEuNzQtLjY1LDUuNjYtNC4xNCw2LjMxLS42OS4zNCwxLjkyLS4wMiwzLjktMSw1LjU5aDBaTTg2LjEsNTQuMDZjLTQuMTUsNC42LTkuMzcsOC4xMS0xNS4xOSwxMC4yMy0uOTguMzYtNC4xLjgtNC40NiwxLjU2LS4zNCwxLjYtLjM0LDMuMjYsMCw0Ljg2LjMzLDIuNDcsMS4yLDUuOTIsMy45OSw2LjYxLDEuMjguMzgsMi42My40MywzLjkzLjE0LDEuMy0uMjksMi41MS0uOSwzLjUxLTEuNzgsMS0uODgsMS43Ni0yLDIuMjEtMy4yNnMuNTctMi42MS4zNi0zLjkyYy0uMDUtLjYyLS4xNy0xLjI1LS4zMy0xLjg1LS4yOS0uNTUtLjUxLTEuMTQtLjY1LTEuNzQsMC0xLjY3LDIuMDctMS40NSwzLjE2LS45NCwyLjc5LDEuMiwzLjYzLDEuNTYsMy4wOCw0LjM5LS40OSwzLjIxLTIuMDksNi4xNC00LjUyLDguMjctMi40NCwyLjE0LTUuNTUsMy4zNS04Ljc5LDMuNDItOC4wMi4yNS0xMS41LTcuNzctMTIuMTktMTQuNTItLjM4LTYuODcuODYtMTMuNzMsMy42My0yMC4wMywyLjI4LTUuMzcsNS43My0xMi4wOSwxMS4zOS0xNC4yMywxLjI3LS4zOCwyLjYxLS40NywzLjkyLS4yNywxLjMxLjIsMi41Ni42OSwzLjY2LDEuNDMsMi43NiwxLjMzLDUuMjMsMy4yMSw3LjI1LDUuNTIsNC4yLDUuNDQtLjIyLDExLjgtMy45NSwxNi4xMmgwWiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTc2LjMyLDQwLjUyYy00LjkzLDYuMzYtOC4yLDEzLjg0LTkuNTQsMjEuNzgsMy4zNS0xLjE3LDYuNDItMy4wMSw5LjAzLTUuNDEsMi42MS0yLjQsNC42OS01LjMyLDYuMTMtOC41NiwxLjQ5LTIuNzksNC4yOC04LjM4LDEuOTYtMTEuNDMtMi4zMi0zLjA1LTYuMzQsMi4yNS03LjU4LDMuNjNaIi8+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjEzLjUxLDkwLjcxdjguNTdoLTQzLjUxVjIwLjU2aDl2NzAuMTVoMzQuNTFaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjg0LjU3LDY2Ljg5YzAsMjAuNDYtMTIuMzgsMzIuODEtMzIuOTYsMzIuODFzLTMzLjE3LTEyLjM1LTMzLjE3LTMyLjgxVjIwLjU2aDl2NDYuMzNjMCwxNS4yOCw5LjI0LDI0LjE3LDI0LjE3LDI0LjE3czIzLjk2LTguODksMjMuOTYtMjQuMTdWMjAuNTZoOXY0Ni4zM1oiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNjIuNzksOTkuMjhoLTEwLjhsLTIzLjkyLTMyLjk2LTIzLjc1LDMyLjk2aC0xMC41OWwyOC45My00MC41NC0yNi44OS0zOC4xOGgxMC41OWwyMS43LDMwLjM4LDIxLjkxLTMwLjM4aDEwLjU5bC0yNi43OCwzNy43OSwyOSw0MC45M1oiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00MzguOSw2Ni44OWMwLDIwLjQ2LTEyLjM1LDMyLjgxLTMyLjkyLDMyLjgxcy0zMy4xNy0xMi4zNS0zMy4xNy0zMi44MVYyMC41Nmg5LjE0djQ2LjMzYzAsMTUuMjgsOS4yMSwyNC4xNywyNC4xNywyNC4xN3MyMy45Mi04Ljg5LDIzLjkyLTI0LjE3VjIwLjU2aDlsLS4xNCw0Ni4zM1oiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00OTIuNzUsNzQuMTljLTEuNjYsMC0zLjUzLjI1LTUuMjYuMjVoLTIwLjg1djI0LjdoLTlWMjAuNTZoMjkuOTJjMTkuNjUsMCwzMS4wMiw5LjY3LDMxLjAyLDI2LjQzLDAsMTMuMDYtNi4zMiwyMS44MS0xNy42NCwyNS41MWwxOC40MiwyNi43OGgtMTAuMzdsLTE2LjIzLTI1LjA5Wk00ODcuNDksNjUuOGMxNC4xMSwwLDIyLjM3LTYuMjgsMjIuMzctMTguNTJzLTguMTEtMTgtMjIuMzctMThoLTIwLjg1djM2LjUyaDIwLjg1WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTU2Mi4zMyw5OS4yOGgtOC44NnYtMjYuNjRsLTMwLjM4LTUyLjA4aDkuMzVsMjUuNTEsNDEuMDQsMjUuMTItNDEuMDRoOS4yMWwtMjkuOTIsNTEuNzMtLjA0LDI2Ljk5WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTYxMy4wMywzMi40OXYyMS4xN2gzOC40NnYxMi4xNGgtMzguNDZ2MjEuN2g0NC4zMXYxMS45M2gtNTcuNThWMjAuNTZoNTYuMjF2MTEuOTNoLTQyLjk0WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTcyMy41NCwyOC4xMWwtNS41LDExLjY4Yy02LjkyLTQuMzktMTQuODYtNi45MS0yMy4wNC03LjMtNy43NiwwLTEyLjgxLDIuOTMtMTIuODEsOC4yMiwwLDE3LjE4LDQyLjM0LDcuOTcsNDIuMzQsMzYuMzEsMCwxNC4xMS0xMi4zOCwyMi42OS0yOS42NywyMi42OS0xMS44OS0uMDctMjMuMzQtNC41LTMyLjE4LTEyLjQ2bDUuNzUtMTEuNDdjNy4yMSw2LjksMTYuNjcsMTAuOTcsMjYuNjQsMTEuNDcsOS4yMSwwLDE0LjcxLTMuNTMsMTQuNzEtOS41NiwwLTE3LjY0LTQyLjM0LTcuNzYtNDIuMzQtMzUuNzQtLjExLTEzLjUxLDExLjQ3LTIyLjAyLDI4LjU0LTIyLjAyLDkuNzguMDQsMTkuMzQsMi44OSwyNy41Niw4LjE5WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTgwMS40NSwzMi4zOGwtNy43Niw5LjY3Yy0yLjc5LTMuMDYtNi4xNy01LjUzLTkuOTMtNy4yNS0zLjc3LTEuNzItNy44NC0yLjY3LTExLjk4LTIuNzctMy43Mi0uMTMtNy40My40OS0xMC45MSwxLjgyLTMuNDgsMS4zMy02LjY1LDMuMzUtOS4zMyw1Ljk0LTIuNjgsMi41OS00LjgxLDUuNjktNi4yNyw5LjEyLTEuNDYsMy40My0yLjIxLDcuMTItMi4yMSwxMC44NHMuNzUsNy40MSwyLjIxLDEwLjg0YzEuNDYsMy40MywzLjU5LDYuNTMsNi4yNyw5LjEyLDIuNjgsMi41OSw1Ljg1LDQuNjEsOS4zMyw1Ljk0LDMuNDgsMS4zMyw3LjE5LDEuOTUsMTAuOTEsMS44Miw4LjIyLS4yMywxNi4wNS0zLjU2LDIxLjkxLTkuMzJsNy44Nyw4LjgyYy04LjEyLDguMDYtMTkuMDIsMTIuNjktMzAuNDUsMTIuOTUtNS4zNC4xNC0xMC42NS0uOC0xNS42Mi0yLjc1LTQuOTctMS45NS05LjUtNC44OC0xMy4zMS04LjYyLTMuODItMy43My02Ljg1LTguMi04LjkxLTEzLjEyLTIuMDYtNC45My0zLjExLTEwLjIyLTMuMDktMTUuNTYsMC0yMi4zNywxOC4xLTM5LjU1LDQxLjM5LTM5LjU1LDExLjE0LjA1LDIxLjg0LDQuMzcsMjkuODgsMTIuMDdaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNODIyLjIzLDgxLjVsLTcuNTIsMTcuNjRoLTEzLjgzbDM0Ljc1LTc4LjcyaDEzLjU4bDM0LjQsNzguNzJoLTE0LjExbC03LjU1LTE3LjY0aC0zOS43M1pNODQyLjAzLDM0Ljc1bC0xNC44MiwzNC45N2gyOS42N2wtMTQuODUtMzQuOTdaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNOTIyLjA5LDIwLjU2YzE5Ljc2LDAsMzEuMTIsOS44MSwzMS4xMiwyNi44OXMtMTEuMzYsMjguMjMtMzEuMTIsMjguMjNoLTE3LjkydjIzLjc1aC0xMy4yN1YyMC41NmgzMS4xOVpNOTA0LjE2LDYzLjY0aDE3LjY0YzEyLjE0LDAsMTguOTgtNS4xOSwxOC45OC0xNS44NHMtNi44NC0xNS4zMS0xOC45OC0xNS4zMWgtMTcuNjR2MzEuMTZaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNOTc2LjI1LDMyLjQ5djIxLjE3aDM4LjQ2djEyLjE0aC0zOC40NnYyMS43aDQ0LjM1djExLjkzaC01Ny42MlYyMC41Nmg1Ni4yMXYxMS45M2gtNDIuOTRaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTA4Ni43NiwyOC4xMWwtNS41LDExLjY4Yy02LjkyLTQuMzktMTQuODYtNi45MS0yMy4wNC03LjMtNy43NiwwLTEyLjgxLDIuOTMtMTIuODEsOC4yMiwwLDE3LjE4LDQyLjM0LDcuOTcsNDIuMzQsMzYuMzEsMCwxNC4xMS0xMi4zOSwyMi42OS0yOS42NywyMi42OS0xMS44OS0uMDctMjMuMzQtNC41LTMyLjE4LTEyLjQ2bDUuNzUtMTEuNDdjNy4yMSw2LjksMTYuNjcsMTAuOTcsMjYuNjQsMTEuNDcsOS4yMSwwLDE0LjcxLTMuNTMsMTQuNzEtOS41NiwwLTE3LjY0LTQyLjM0LTcuNzYtNDIuMzQtMzUuNzQsMC0xMy41MSwxMS41Ny0yMS45NSwyOC42NS0yMS45NSw5Ljc0LjA1LDE5LjI2LDIuODYsMjcuNDUsOC4xMloiLz4KICAgICAgPC9nPgogICAgPC9nPgogIDwvZz4KPC9zdmc+" alt="Luxury Escapes" width="172" height="19">
             <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDg3Ljc1IDEyMCI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogI2ZmZmZmZjsKICAgICAgfQogICAgPC9zdHlsZT4KICA8L2RlZnM+CiAgPGcgaWQ9IkxheWVyXzEtMiIgZGF0YS1uYW1lPSJMYXllciAxIj4KICAgIDxnPgogICAgICA8Zz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik01OS45OCwwQzI2Ljg3LDAsMCwyNi44NiwwLDYwczI2Ljg0LDYwLDU5Ljk1LDYwaDU2LjI3YzIuMDksMCwzLjc4LTEuNjksMy43OC0zLjc4di01Ni4xN0MxMjAsMjYuODgsOTMuMTEsMCw1OS45OCwwWk03NS42NCw5Ni43OGMtLjk4LDEuNjktMi41MywyLjk3LTQuMzcsMy42My0yLjA1LjcxLTQuMjIsMS02LjM5Ljg0LTIuMTYtLjE2LTQuMjctLjc1LTYuMi0xLjc1LTMuNTItMS42My03LjI4LTIuNTktMTEuMTMtMi45OGgwYy0yLjAyLS4zLTQuMDctLjA3LTYuMDIuNTUtMS42My41NC0yLjU0LDItNC4xLDIuNjUtMS41Ni42NS0yLjktLjE4LTIuMjgtMS45My4yOS0uOC45NC0xLjM4LDEuMzEtMi4xOC4zNi0uOC43My0xLjc0LDEuMDUtMi42MSwxLjM4LTQuMDQsMi40Ni04LjE4LDMuMjMtMTIuMzgsMy42My0xNy4wNiwxMC40OC01MS4zOSwxMC40OC01MS4zOS0yLjc4LDIuNjMtNS4zMiw1LjUxLTcuNTgsOC42LTIuMTgsMy42My0zLjE5LDExLjQ3LTIuMjUsMTIuNDEuMzIuMjQuNTkuNTUuNzkuODkuMi4zNS4zMy43My4zOSwxLjEzLjA1LjQuMDMuOC0uMDcsMS4xOS0uMS4zOS0uMjguNzUtLjUzLDEuMDctMS4wMiwxLjQ5LTUuNTEtLjI1LTcuMjUtMS43OC02LjE3LTUuNDEtLjM2LTExLjk0LDMuMTItMTYuMDQsMy40OC00LjEsMTIuODctMTAuODksMTMuNTMtMTEuNjksMC0uNDQsMS44OS00LjE0LDIuNjgtNS43My41OC0xLjQyLDEuNDgtMi42NywyLjY0LTMuNjgsMS4xNS0xLjAxLDIuNTItMS43NCw0LTIuMTIuOTUtLjI1LDMuMTYtLjgzLDMuOTIsMCwuNzYuODMtLjMzLDMuMDUtLjczLDMuOTUtMS4zMywzLjExLTIuMzcsNi4zMy0zLjEyLDkuNjItMi4wNyw3LjQ0LTMuODgsMTQuOTktNS42OSwyMi41NC0xLjgxLDcuNTUtMy42MywxNS4wNi01LjczLDIyLjU0LTEuMDIsMy44NS0yLjE4LDcuNjItMy42MywxMS4zNi0xLjE0LDMuNTYtMi41MSw3LjA0LTQuMSwxMC40Miw2LjM4LTEuNTYsMTMuMDIsMCwxOS40OC0uMjIsMy4xNi0uMDgsNi4yOS0uNjksOS4yNS0xLjgxLDEuNzQtLjY1LDUuNjYtNC4xNCw2LjMxLS42OS4zNCwxLjkyLS4wMiwzLjktMSw1LjU5aDBaTTg2LjEsNTQuMDZjLTQuMTUsNC42LTkuMzcsOC4xMS0xNS4xOSwxMC4yMy0uOTguMzYtNC4xLjgtNC40NiwxLjU2LS4zNCwxLjYtLjM0LDMuMjYsMCw0Ljg2LjMzLDIuNDcsMS4yLDUuOTIsMy45OSw2LjYxLDEuMjguMzgsMi42My40MywzLjkzLjE0LDEuMy0uMjksMi41MS0uOSwzLjUxLTEuNzgsMS0uODgsMS43Ni0yLDIuMjEtMy4yNnMuNTctMi42MS4zNi0zLjkyYy0uMDUtLjYyLS4xNy0xLjI1LS4zMy0xLjg1LS4yOS0uNTUtLjUxLTEuMTQtLjY1LTEuNzQsMC0xLjY3LDIuMDctMS40NSwzLjE2LS45NCwyLjc5LDEuMiwzLjYzLDEuNTYsMy4wOCw0LjM5LS40OSwzLjIxLTIuMDksNi4xNC00LjUyLDguMjctMi40NCwyLjE0LTUuNTUsMy4zNS04Ljc5LDMuNDItOC4wMi4yNS0xMS41LTcuNzctMTIuMTktMTQuNTItLjM4LTYuODcuODYtMTMuNzMsMy42My0yMC4wMywyLjI4LTUuMzcsNS43My0xMi4wOSwxMS4zOS0xNC4yMywxLjI3LS4zOCwyLjYxLS40NywzLjkyLS4yNywxLjMxLjIsMi41Ni42OSwzLjY2LDEuNDMsMi43NiwxLjMzLDUuMjMsMy4yMSw3LjI1LDUuNTIsNC4yLDUuNDQtLjIyLDExLjgtMy45NSwxNi4xMmgwWiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTc2LjMyLDQwLjUyYy00LjkzLDYuMzYtOC4yLDEzLjg0LTkuNTQsMjEuNzgsMy4zNS0xLjE3LDYuNDItMy4wMSw5LjAzLTUuNDEsMi42MS0yLjQsNC42OS01LjMyLDYuMTMtOC41NiwxLjQ5LTIuNzksNC4yOC04LjM4LDEuOTYtMTEuNDMtMi4zMi0zLjA1LTYuMzQsMi4yNS03LjU4LDMuNjNaIi8+CiAgICAgIDwvZz4KICAgICAgPGc+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjEzLjUxLDkwLjcxdjguNTdoLTQzLjUxVjIwLjU2aDl2NzAuMTVoMzQuNTFaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMjg0LjU3LDY2Ljg5YzAsMjAuNDYtMTIuMzgsMzIuODEtMzIuOTYsMzIuODFzLTMzLjE3LTEyLjM1LTMzLjE3LTMyLjgxVjIwLjU2aDl2NDYuMzNjMCwxNS4yOCw5LjI0LDI0LjE3LDI0LjE3LDI0LjE3czIzLjk2LTguODksMjMuOTYtMjQuMTdWMjAuNTZoOXY0Ni4zM1oiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik0zNjIuNzksOTkuMjhoLTEwLjhsLTIzLjkyLTMyLjk2LTIzLjc1LDMyLjk2aC0xMC41OWwyOC45My00MC41NC0yNi44OS0zOC4xOGgxMC41OWwyMS43LDMwLjM4LDIxLjkxLTMwLjM4aDEwLjU5bC0yNi43OCwzNy43OSwyOSw0MC45M1oiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00MzguOSw2Ni44OWMwLDIwLjQ2LTEyLjM1LDMyLjgxLTMyLjkyLDMyLjgxcy0zMy4xNy0xMi4zNS0zMy4xNy0zMi44MVYyMC41Nmg5LjE0djQ2LjMzYzAsMTUuMjgsOS4yMSwyNC4xNywyNC4xNywyNC4xN3MyMy45Mi04Ljg5LDIzLjkyLTI0LjE3VjIwLjU2aDlsLS4xNCw0Ni4zM1oiLz4KICAgICAgICA8cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik00OTIuNzUsNzQuMTljLTEuNjYsMC0zLjUzLjI1LTUuMjYuMjVoLTIwLjg1djI0LjdoLTlWMjAuNTZoMjkuOTJjMTkuNjUsMCwzMS4wMiw5LjY3LDMxLjAyLDI2LjQzLDAsMTMuMDYtNi4zMiwyMS44MS0xNy42NCwyNS41MWwxOC40MiwyNi43OGgtMTAuMzdsLTE2LjIzLTI1LjA5Wk00ODcuNDksNjUuOGMxNC4xMSwwLDIyLjM3LTYuMjgsMjIuMzctMTguNTJzLTguMTEtMTgtMjIuMzctMThoLTIwLjg1djM2LjUyaDIwLjg1WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTU2Mi4zMyw5OS4yOGgtOC44NnYtMjYuNjRsLTMwLjM4LTUyLjA4aDkuMzVsMjUuNTEsNDEuMDQsMjUuMTItNDEuMDRoOS4yMWwtMjkuOTIsNTEuNzMtLjA0LDI2Ljk5WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTYxMy4wMywzMi40OXYyMS4xN2gzOC40NnYxMi4xNGgtMzguNDZ2MjEuN2g0NC4zMXYxMS45M2gtNTcuNThWMjAuNTZoNTYuMjF2MTEuOTNoLTQyLjk0WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTcyMy41NCwyOC4xMWwtNS41LDExLjY4Yy02LjkyLTQuMzktMTQuODYtNi45MS0yMy4wNC03LjMtNy43NiwwLTEyLjgxLDIuOTMtMTIuODEsOC4yMiwwLDE3LjE4LDQyLjM0LDcuOTcsNDIuMzQsMzYuMzEsMCwxNC4xMS0xMi4zOCwyMi42OS0yOS42NywyMi42OS0xMS44OS0uMDctMjMuMzQtNC41LTMyLjE4LTEyLjQ2bDUuNzUtMTEuNDdjNy4yMSw2LjksMTYuNjcsMTAuOTcsMjYuNjQsMTEuNDcsOS4yMSwwLDE0LjcxLTMuNTMsMTQuNzEtOS41NiwwLTE3LjY0LTQyLjM0LTcuNzYtNDIuMzQtMzUuNzQtLjExLTEzLjUxLDExLjQ3LTIyLjAyLDI4LjU0LTIyLjAyLDkuNzguMDQsMTkuMzQsMi44OSwyNy41Niw4LjE5WiIvPgogICAgICAgIDxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTgwMS40NSwzMi4zOGwtNy43Niw5LjY3Yy0yLjc5LTMuMDYtNi4xNy01LjUzLTkuOTMtNy4yNS0zLjc3LTEuNzItNy44NC0yLjY3LTExLjk4LTIuNzctMy43Mi0uMTMtNy40My40OS0xMC45MSwxLjgyLTMuNDgsMS4zMy02LjY1LDMuMzUtOS4zMyw1Ljk0LTIuNjgsMi41OS00LjgxLDUuNjktNi4yNyw5LjEyLTEuNDYsMy40My0yLjIxLDcuMTItMi4yMSwxMC44NHMuNzUsNy40MSwyLjIxLDEwLjg0YzEuNDYsMy40MywzLjU5LDYuNTMsNi4yNyw5LjEyLDIuNjgsMi41OSw1Ljg1LDQuNjEsOS4zMyw1Ljk0LDMuNDgsMS4zMyw3LjE5LDEuOTUsMTAuOTEsMS44Miw4LjIyLS4yMywxNi4wNS0zLjU2LDIxLjkxLTkuMzJsNy44Nyw4LjgyYy04LjEyLDguMDYtMTkuMDIsMTIuNjktMzAuNDUsMTIuOTUtNS4zNC4xNC0xMC42NS0uOC0xNS42Mi0yLjc1LTQuOTctMS45NS05LjUtNC44OC0xMy4zMS04LjYyLTMuODItMy43My02Ljg1LTguMi04LjkxLTEzLjEyLTIuMDYtNC45My0zLjExLTEwLjIyLTMuMDktMTUuNTYsMC0yMi4zNywxOC4xLTM5LjU1LDQxLjM5LTM5LjU1LDExLjE0LjA1LDIxLjg0LDQuMzcsMjkuODgsMTIuMDdaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNODIyLjIzLDgxLjVsLTcuNTIsMTcuNjRoLTEzLjgzbDM0Ljc1LTc4LjcyaDEzLjU4bDM0LjQsNzguNzJoLTE0LjExbC03LjU1LTE3LjY0aC0zOS43M1pNODQyLjAzLDM0Ljc1bC0xNC44MiwzNC45N2gyOS42N2wtMTQuODUtMzQuOTdaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNOTIyLjA5LDIwLjU2YzE5Ljc2LDAsMzEuMTIsOS44MSwzMS4xMiwyNi44OXMtMTEuMzYsMjguMjMtMzEuMTIsMjguMjNoLTE3LjkydjIzLjc1aC0xMy4yN1YyMC41NmgzMS4xOVpNOTA0LjE2LDYzLjY0aDE3LjY0YzEyLjE0LDAsMTguOTgtNS4xOSwxOC45OC0xNS44NHMtNi44NC0xNS4zMS0xOC45OC0xNS4zMWgtMTcuNjR2MzEuMTZaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNOTc2LjI1LDMyLjQ5djIxLjE3aDM4LjQ2djEyLjE0aC0zOC40NnYyMS43aDQ0LjM1djExLjkzaC01Ny42MlYyMC41Nmg1Ni4yMXYxMS45M2gtNDIuOTRaIi8+CiAgICAgICAgPHBhdGggY2xhc3M9ImNscy0xIiBkPSJNMTA4Ni43NiwyOC4xMWwtNS41LDExLjY4Yy02LjkyLTQuMzktMTQuODYtNi45MS0yMy4wNC03LjMtNy43NiwwLTEyLjgxLDIuOTMtMTIuODEsOC4yMiwwLDE3LjE4LDQyLjM0LDcuOTcsNDIuMzQsMzYuMzEsMCwxNC4xMS0xMi4zOSwyMi42OS0yOS42NywyMi42OS0xMS44OS0uMDctMjMuMzQtNC41LTMyLjE4LTEyLjQ2bDUuNzUtMTEuNDdjNy4yMSw2LjksMTYuNjcsMTAuOTcsMjYuNjQsMTEuNDcsOS4yMSwwLDE0LjcxLTMuNTMsMTQuNzEtOS41NiwwLTE3LjY0LTQyLjM0LTcuNzYtNDIuMzQtMzUuNzQsMC0xMy41MSwxMS41Ny0yMS45NSwyOC42NS0yMS45NSw5Ljc0LjA1LDE5LjI2LDIuODYsMjcuNDUsOC4xMloiLz4KICAgICAgPC9nPgogICAgPC9nPgogIDwvZz4KPC9zdmc+" alt="Luxury Escapes" width="172" height="19">
           </span>
-          <div class="theme-options" role="radiogroup" aria-label="Appearance">
-            <label><input type="radio" id="appearance-light" name="appearance" value="light" checked><span>Light</span></label>
-            <label><input type="radio" id="appearance-dark" name="appearance" value="dark"><span>Dark</span></label>
+          <div class="theme-options" id="page-switch" role="radiogroup" aria-label="Pages" style="--n:4; --i:0">
+            <label><input type="radio" name="page" value="0" checked><span>Page 1</span></label>
+            <label><input type="radio" name="page" value="1"><span>Page 2</span></label>
+            <label><input type="radio" name="page" value="2"><span>Page 3</span></label>
+            <label><input type="radio" name="page" value="3"><span>Page 4</span></label>
           </div>
         </div>
       </div>
     </header>
-    <script>
-      (() => {
-        const options = document.querySelector('.theme-options');
-        options.addEventListener('change', event => setTheme(event.target.value));
-        setTheme(options.querySelector('input:checked').value);
-      })();
-    </script>
 
     <main id="home-view">
-      <section class="intro container" aria-label="Introduction">
+      <section class="intro container" aria-label="Introduction" data-page="1">
         <p class="eyebrow">Luxury Escapes · Design review</p>
         <h1>Five travel projects.</h1>
         <div class="intro-bottom">
@@ -2114,9 +2211,13 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
         </div>
       </section>
 
-      <section class="work container" id="work" aria-label="Selected projects">
+      <nav class="local-nav" id="local-nav" aria-label="Filter projects" data-page="1"><ul></ul></nav>
+
+      <section class="work container" id="work" aria-label="Selected projects" data-page="1">
         <div id="project-sections"></div>
       </section>
+
+      <section class="empty-page container" data-page="empty" aria-label="Empty page" hidden></section>
     </main>
   </div>
 
@@ -2145,6 +2246,59 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   const projectData = [{"id":"package-comparison","video":"1254170698","videoTitle":"InterContinental Hayman Great Barrier Reef","poster":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/1q943gogw9azfycj4v98.webp","number":"01","year":"Concept","client":"Hotels & Resorts","title":"Compare the inclusions.","description":"A sample concept for helping members choose between hotel packages.","tags":["Product design","Sample concept"],"images":["https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/2pyo8mfbtrhzgz3nxee.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/g1lvrjaufsdz954d7ai6.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/9qsfe6bvfsrgt6o0ayra.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/vlb3gdj3sq1dwy74neey.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/cyt3mygxv0ubrvwtip.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/0ua1kgalblj9ezs0b8k.webp"],"caseStudies":[{"title":"Comparing stays","label":"Design concept","summary":"Explore the booking question and proposed design.","slides":[{"eyebrow":"The opportunity","title":"What does this stay include?","body":"Imagine a member choosing between two packages at the same hotel. One includes breakfast and transfers. The other offers two extra nights. Which suits their trip?","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/2pyo8mfbtrhzgz3nxee.webp","imageAlt":"Guest room with colourful paintings and wide windows at Capella Sydney"},{"eyebrow":"The proposal","title":"Compare inclusions side by side.","body":"Give both packages the same rows for nights, meals and transfers so members can see the trade-offs at a glance.","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/g1lvrjaufsdz954d7ai6.webp","imageAlt":"Skylit indoor pool with a row of lounge chairs at Capella Sydney"}]},{"title":"Testing the concept","label":"Stakeholder decision","summary":"Discuss what to learn before building.","slides":[{"eyebrow":"The decision","title":"Try it with members.","body":"Would we like to test this comparison? Ask members to choose a package for a week away and explain which inclusion shaped their choice.","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/0ua1kgalblj9ezs0b8k.webp","imageAlt":"Suite lounge with a sofa and city view at Capella Sydney"}]}],"category":"Hotel packages","imageAlts":["Guest room with colourful paintings and wide windows at Capella Sydney","Skylit indoor pool with a row of lounge chairs at Capella Sydney","Bedside pendant and leather armchair at Capella Sydney","Guest room with a window seat and round table at Capella Sydney","Bathroom with a double vanity and a wide mirror at Capella Sydney","Suite lounge with a sofa and city view at Capella Sydney"]},{"id":"flexible-dates","category":"Flexible dates","client":"Flexible dates","title":"Find the right week.","description":"Compare three seven-night stays, then check the arrival and departure dates together.","images":["https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/bncoahourrcfh74akuf.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/l3t24fc049usqcogrpbj.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/9stdt7c7svun1zriqwaj.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/iw1ozul2ioglcrposjp.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/wzi3cwh8ci1m7nv28dc.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/ewzeuksesf0howo4gbfo.webp"],"caseStudies":[{"title":"A week at a glance","label":"Design concept","summary":"Compare three seven-night stays, then check the arrival and departure dates together.","slides":[{"title":"Which week works for you?","body":"Show three available weeks together so you can compare dates without reopening a calendar.","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/bncoahourrcfh74akuf.webp","eyebrow":"The choice","imageAlt":"Corner bedroom with full-height city windows at Capella Sydney"},{"title":"Check the dates together.","body":"Keep check-in, check-out and the number of nights on one screen. Can you tell which Friday you\u2019ll be heading home?","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/iw1ozul2ioglcrposjp.webp","eyebrow":"The detail","imageAlt":"Bedroom overlooking a sandstone clock tower at Capella Sydney"}]}],"imageAlts":["Corner bedroom with full-height city windows at Capella Sydney","Writing desk by a window facing a sandstone clock tower at Capella Sydney","Bedroom with leather and upholstered chairs by the window at Capella Sydney","Bedroom overlooking a sandstone clock tower at Capella Sydney","Guest room with leather chair, footstool and arched windows at Capella Sydney","Bedroom with a leather chair and city view at Capella Sydney"]},{"id":"room-selection","category":"Room selection","client":"Room selection","title":"Choose your room.","description":"See what changes between a garden suite, a private terrace and a balcony overlooking the sea.","images":["https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/gwcvchnyiyqzg7s6jqg9.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/cypayui23iu549w62swu.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/w200zrzv2mea2verur9q.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/xn4vtwqutsqipj7pu3.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/f0acoy8fjhr5gb9qnch.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/nw49445cdpqgvfysisnw.webp"],"caseStudies":[{"title":"Choosing a suite","label":"Design concept","summary":"See what changes between a garden suite, a private terrace and a balcony overlooking the sea.","slides":[{"title":"What makes each room different?","body":"Bring the main difference into the room list. A private terrace might matter more to you than a sea view.","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/gwcvchnyiyqzg7s6jqg9.webp","eyebrow":"The choice","imageAlt":"Suite lounge with a leather chair beside tall windows at Capella Sydney"},{"title":"Look inside the terrace suite.","body":"Bring the outdoor space, bed type and floor together. Would you have enough detail to choose this room?","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/cypayui23iu549w62swu.webp","eyebrow":"The detail","imageAlt":"Suite with a desk behind the bed and greenery outside the window at Capella Sydney"}]}],"imageAlts":["Suite lounge with a leather chair beside tall windows at Capella Sydney","Suite with a desk behind the bed and greenery outside the window at Capella Sydney","Bathroom with a freestanding bath behind glass at Capella Sydney","Marble bathroom with a freestanding bath by the window at Capella Sydney","Guest room with a desk beneath an arched window at Capella Sydney","Suite living area with a sofa and dining table at Capella Sydney"]},{"id":"dining-reservations","category":"Dining reservations","client":"Dining reservations","title":"Plan dinner by the sea.","description":"Choose a sitting for an included dinner and see your table details before you arrive.","images":["https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/h8ejkk23dtz7jy017ew.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/mqbryhxkzbtuxj624cb8.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/728v7yce9j2x9rx9ulp.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/wrnzsg8ejjuovb0x1hzn.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/mxhje3xz89fin7rei8id.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/rtxi1y91sg4mhicrwo.webp"],"caseStudies":[{"title":"An evening at the resort","label":"Design concept","summary":"Choose a sitting for an included dinner and see your table details before you arrive.","slides":[{"title":"Pick a sitting.","body":"Offer the available times together so you can fit dinner around your first evening at the resort.","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/mqbryhxkzbtuxj624cb8.webp","eyebrow":"The choice","imageAlt":"Atrium with a living wall and suspended flower-shaped lights at Capella Sydney"},{"title":"See what\u2019s reserved.","body":"Keep the time, party size and seating together. Can you tell where you\u2019ll be dining and when to arrive?","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/h8ejkk23dtz7jy017ew.webp","eyebrow":"The detail","imageAlt":"Dining table set beside red flowers at Capella Sydney"}]}],"imageAlts":["Dining table set beside red flowers at Capella Sydney","Atrium with a living wall and suspended flower-shaped lights at Capella Sydney","Suite dining table beneath a brass light at Capella Sydney","Cabinet, lamp and colourful painting in a suite at Capella Sydney","Suite sofa and round table beside full-height windows at Capella Sydney","Guest room with an armchair beside tall windows at Capella Sydney"]},{"id":"arrival-planner","category":"Arrival planner","client":"Arrival planner","title":"From landing to check-in.","description":"Follow the first afternoon of a trip, from the arrivals hall to the resort.","images":["https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/h9quifd7lgaa44xfqpk.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/eytkpblggng39u63zuq.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/dz9qn4cs9isx2zfpa6el.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/f4cu92xn88xi57ha7xv2.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/m879kvwknqjn9pggvs9.webp","https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/qr87otzysl1wryiogpj.webp"],"caseStudies":[{"title":"Your arrival day","label":"Design concept","summary":"Follow the first afternoon of a trip, from the arrivals hall to the resort.","slides":[{"title":"Follow the afternoon in order.","body":"Place landing, pick-up and arrival on one timeline so you can see how much time you have between each.","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/f4cu92xn88xi57ha7xv2.webp","eyebrow":"The choice","imageAlt":"Lobby bench beneath a large artwork at Capella Sydney"},{"title":"Find your driver.","body":"Show the meeting point, transfer operator and destination together. Could you find your pick-up after landing?","image":"https://images.luxuryescapes.com/fl_progressive,q_auto:good,c_fill,g_auto,w_1600,ar_16:9/eytkpblggng39u63zuq.webp","eyebrow":"The detail","imageAlt":"Illuminated sandstone hotel entrance at Capella Sydney"}]}],"imageAlts":["Sandstone hotel exterior on a Sydney street at Capella Sydney","Illuminated sandstone hotel entrance at Capella Sydney","Marble entrance hall and heritage staircase at Capella Sydney","Lobby bench beneath a large artwork at Capella Sydney","Pair of framed artworks in the marble entrance hall at Capella Sydney","Lounge tables beside a marble fireplace at Capella Sydney"]}];
 
   const byId = new Map(projectData.map((project) => [project.id, project]));
+
+  /* ---------------------------------------------------------- local navigation */
+
+  /* The switch in the logo bar picks one of 4 pages (only page 1 has content for now). On page 1
+     the 5 chips filter the projects: chip N shows project N only, and pressing it again, or the
+     active chip, clears the filter so all five projects show. */
+  (() => {
+    const nav = document.getElementById('local-nav');
+    const list = nav.querySelector('ul');
+    const switchEl = document.getElementById('page-switch');
+    const sections = [...document.querySelectorAll('#home-view > [data-page]')];
+    let page = 0;
+    let filter = -1;
+
+    list.innerHTML = projectData.map((project, index) =>
+      `<li><a href="#" role="button" aria-pressed="false" data-nav-index="${index}">Menu label</a></li>`).join('');
+    const links = [...list.querySelectorAll('a')];
+
+    const applyFilter = () => {
+      links.forEach((link, i) => link.setAttribute('aria-pressed', String(i === filter)));
+      document.querySelectorAll('#project-sections [data-project-section]').forEach((section, i) => {
+        section.classList.toggle('is-filtered-out', filter !== -1 && i !== filter);
+      });
+    };
+
+    const show = () => {
+      const hasContent = page === 0;
+      sections.forEach((section) => {
+        section.hidden = section.dataset.page === 'empty' ? hasContent : !hasContent;
+      });
+      switchEl.style.setProperty('--i', page);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+
+    switchEl.addEventListener('change', (event) => {
+      page = Number(event.target.value);
+      show();
+    });
+
+    list.addEventListener('click', (event) => {
+      const link = event.target.closest('a');
+      if (!link) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const index = Number(link.dataset.navIndex);
+      filter = filter === index ? -1 : index;
+      applyFilter();
+    });
+
+    show();
+    applyFilter();
+  })();
+
   const totalSlides = (project) =>
     project.caseStudies.reduce((count, study) => count + study.slides.length, 0);
 
