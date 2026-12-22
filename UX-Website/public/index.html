@@ -919,7 +919,7 @@ button {
 }
 
 .slide-body {
-  margin-top: 14px;
+  margin-top: 12px; /* same gap under the headline as the home page projects */
   color: var(--muted);
 }
 
@@ -942,6 +942,8 @@ button {
   opacity: 1;
   transition: opacity 180ms ease-out;
 }
+/* The title row follows the visible slide's headline, so the gap to the body stays the same. */
+.presentation-copy h2[aria-hidden="true"] { height: 0; overflow: hidden; }
 .presentation-copy [aria-hidden="true"] {
   opacity: 0;
   pointer-events: none;
@@ -1029,7 +1031,7 @@ button {
   background: var(--pill-bg);
   color: var(--pill-label);
   font: 400 14px/18px -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.224px;
   white-space: nowrap;
   text-decoration: none;
   transition: background-color 150ms cubic-bezier(0.28, 0.11, 0.32, 1);
@@ -1502,11 +1504,6 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   text-align: start;
 }
 .intro.container h1 { margin-inline: 0; }
-/* Optical alignment: the button and images have round corners, whose curve is only fully out at the
-   middle of the side. The text lines up with where that curve is at 45 degrees (0.29 of the radius). */
-.intro.container .eyebrow,
-.intro.container h1,
-.intro.container .intro-note { padding-inline-start: calc(var(--radius-images, 28px) * 0.29); }
 .intro.container .intro-bottom { align-items: flex-start; }
 .intro.container .intro-actions { justify-content: flex-start; }
 .work.container {
@@ -1547,8 +1544,8 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 }
 :root:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) {
   color-scheme: dark;
-  --scrim: rgba(0, 0, 0, 0.8);
-  --modal-shadow: 0 0 90px 6px rgba(255, 255, 255, 0.24); /* dimmed light under the panel, mirrors the light-mode shadow */
+  --scrim: rgba(29, 29, 31, 0.88); /* the dark-mode grey (--band), see-through */
+  --modal-shadow: 0 24px 80px rgba(0, 0, 0, 0.28); /* same as light mode */
   --focus-ring: #65b4ff;
   --control-surface: #333336;
   --control-hover: #454549;
@@ -2245,6 +2242,129 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   .theme-track::before { display: none; }
   .theme-options input:checked + span { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .theme-options input:focus-visible + span { outline-color: Highlight; }
+}
+
+
+/* Scrollbars in slides: a thin line at the modal's edge that shows only while scrolling. */
+@supports selector(::-webkit-scrollbar) {
+  .presentation-copy::-webkit-scrollbar, .presentation-body::-webkit-scrollbar { width: var(--sb-w, 10px); }
+  .presentation-copy::-webkit-scrollbar-track, .presentation-body::-webkit-scrollbar-track { background: transparent; }
+  .presentation-copy::-webkit-scrollbar-thumb, .presentation-body::-webkit-scrollbar-thumb {
+    border: calc((var(--sb-w, 10px) - var(--sb-thumb, 4px)) / 2) solid transparent;
+    border-radius: 99px;
+    background-clip: padding-box;
+    background-color: transparent;
+    transition: background-color 600ms ease;
+  }
+  :is(.presentation-copy, .presentation-body).is-scrolling::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ink) 40%, var(--band)); }
+}
+@supports not selector(::-webkit-scrollbar) {
+  .presentation-copy, .presentation-body { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, var(--band)) transparent; /* Firefox can't toggle it */ }
+}
+/* Fade the text at an edge while there is more to read beyond it. The fade is eased
+   (smooth-step) so there is no visible line where it starts. */
+.presentation-copy:is(.has-more, .has-less), .presentation-body:is(.has-more, .has-less) {
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.000) calc(var(--fade-top) * 0.000), rgba(0,0,0,0.043) calc(var(--fade-top) * 0.125), rgba(0,0,0,0.156) calc(var(--fade-top) * 0.250), rgba(0,0,0,0.316) calc(var(--fade-top) * 0.375), rgba(0,0,0,0.500) calc(var(--fade-top) * 0.500), rgba(0,0,0,0.684) calc(var(--fade-top) * 0.625), rgba(0,0,0,0.844) calc(var(--fade-top) * 0.750), rgba(0,0,0,0.957) calc(var(--fade-top) * 0.875), rgba(0,0,0,1.000) calc(var(--fade-top) * 1.000), #000 calc(var(--fade-top) + 0.1px)), linear-gradient(to bottom, #000 calc(100% - var(--fade-bottom) - 0.1px), rgba(0,0,0,1.000) calc(100% - var(--fade-bottom) * 1.000), rgba(0,0,0,0.957) calc(100% - var(--fade-bottom) * 0.875), rgba(0,0,0,0.844) calc(100% - var(--fade-bottom) * 0.750), rgba(0,0,0,0.684) calc(100% - var(--fade-bottom) * 0.625), rgba(0,0,0,0.500) calc(100% - var(--fade-bottom) * 0.500), rgba(0,0,0,0.316) calc(100% - var(--fade-bottom) * 0.375), rgba(0,0,0,0.156) calc(100% - var(--fade-bottom) * 0.250), rgba(0,0,0,0.043) calc(100% - var(--fade-bottom) * 0.125), rgba(0,0,0,0.000) calc(100% - var(--fade-bottom) * 0.000));
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,0.000) calc(var(--fade-top) * 0.000), rgba(0,0,0,0.043) calc(var(--fade-top) * 0.125), rgba(0,0,0,0.156) calc(var(--fade-top) * 0.250), rgba(0,0,0,0.316) calc(var(--fade-top) * 0.375), rgba(0,0,0,0.500) calc(var(--fade-top) * 0.500), rgba(0,0,0,0.684) calc(var(--fade-top) * 0.625), rgba(0,0,0,0.844) calc(var(--fade-top) * 0.750), rgba(0,0,0,0.957) calc(var(--fade-top) * 0.875), rgba(0,0,0,1.000) calc(var(--fade-top) * 1.000), #000 calc(var(--fade-top) + 0.1px)), linear-gradient(to bottom, #000 calc(100% - var(--fade-bottom) - 0.1px), rgba(0,0,0,1.000) calc(100% - var(--fade-bottom) * 1.000), rgba(0,0,0,0.957) calc(100% - var(--fade-bottom) * 0.875), rgba(0,0,0,0.844) calc(100% - var(--fade-bottom) * 0.750), rgba(0,0,0,0.684) calc(100% - var(--fade-bottom) * 0.625), rgba(0,0,0,0.500) calc(100% - var(--fade-bottom) * 0.500), rgba(0,0,0,0.316) calc(100% - var(--fade-bottom) * 0.375), rgba(0,0,0,0.156) calc(100% - var(--fade-bottom) * 0.250), rgba(0,0,0,0.043) calc(100% - var(--fade-bottom) * 0.125), rgba(0,0,0,0.000) calc(100% - var(--fade-bottom) * 0.000));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.has-less { --fade-top: 0px !important; } /* top edge is a plain crop, no fade */
+.has-more { --fade-bottom: var(--fade-len-bottom, 72px) !important; }
+/* Side-by-side slides: only the text scrolls; the image stays put.
+   (Not in the stacked tablet layout, where the whole slide scrolls.) */
+@media (min-width: 735px) and (not ((max-width: 1068px) and (min-height: 700px) and (max-aspect-ratio: 6 / 5))) {
+  .presentation-body.project-layout { overflow: visible; }
+  .presentation-body.project-layout { -webkit-mask-image: none; mask-image: none; } /* only the text fades, never the image */
+  .presentation-body.project-layout .presentation-copy {
+    /* The text column reaches a little past the image, so the text stays fully visible
+       beside the image, starts to fade at the middle of its rounded corners, and is gone
+       just beyond its top and bottom edges. */
+    --reach-top: 0px;
+    --reach-bottom: 12px;
+    --fade-len-bottom: 96px;
+    contain: size;
+    align-self: stretch;
+    margin-block: calc(-1 * var(--reach-top)) calc(-1 * var(--reach-bottom));
+    padding-block: var(--reach-top) max(0px, var(--reach-bottom));
+    overflow-y: auto;
+    align-content: start;
+    overscroll-behavior: contain;
+    padding-inline-end: 8px;
+  }
+}
+
+/* Large modal: the scroll line is 6px wide and sits at the modal's right edge, like the page's own scroll bar. */
+@media (min-width: 1069px) {
+  .presentation-body.project-layout {
+    --sb-x: var(--modal-content-inset);
+    margin-inline-end: calc(-1 * var(--sb-x));
+    padding-inline-end: var(--sb-x);
+  }
+  .presentation-body.project-layout .presentation-copy {
+    --sb-w: 10px;
+    --sb-thumb: 7px;
+    width: calc(100% + var(--sb-x));
+    max-width: none;
+    padding-inline-end: calc(var(--sb-x) - var(--sb-w));
+  }
+  /* Same look as the page's own scroll bar. */
+  :is(.presentation-copy, .presentation-body).is-scrolling::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ink) 50%, transparent); }
+}
+
+/* Sheet: the scroll line sits at the sheet's right edge, clear of the content. */
+@media (max-width: 1068px) {
+  .presentation-copy, .presentation-body { --sb-w: 16px; --sb-thumb: 6px; }
+  .presentation-body.project-layout .presentation-copy, .presentation-body {
+    margin-inline-end: calc(-1 * (var(--modal-content-inset) - 3px));
+    padding-inline-end: max(0px, calc(var(--modal-content-inset) - 19px));
+  }
+}
+
+/* Small screens: the pager floats over the text instead of taking its own row. */
+@media (max-width: 734px) {
+  /* Phones: the same scroll line as the page, close to the screen edge. Text width is unchanged. */
+  .presentation-copy, .presentation-body { --sb-w: 10px; --sb-thumb: 7px; }
+  .presentation-body.project-layout .presentation-copy, .presentation-body {
+    margin-inline-end: calc(-1 * var(--modal-content-inset));
+    padding-inline-end: max(0px, calc(var(--modal-content-inset) - 10px));
+  }
+  /* Same look as the page's own scroll bar. */
+  :is(.presentation-copy, .presentation-body).is-scrolling::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--ink) 50%, transparent); }
+  .modal-view--presentation { padding-block-end: 0; }
+  .modal-view--presentation .presentation-body { padding-block-end: 64px; }
+  .modal-view--presentation .slide-navigation {
+    position: absolute;
+    left: 50%;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    /* Same frosted material as the photo dots. */
+    background: rgba(210, 210, 215, .76);
+    -webkit-backdrop-filter: blur(14px) saturate(90%);
+    backdrop-filter: blur(14px) saturate(90%);
+    border: 0;
+    box-shadow: none;
+    z-index: 2;
+  }
+  :root:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) .modal-view--presentation .slide-navigation {
+    background: rgba(38, 38, 42, .76);
+  }
+}
+
+/* Sheet (tablet and mobile): previous, count and next in one small pill. */
+@media (max-width: 1068px) {
+  .slide-navigation {
+    align-self: center;
+    gap: 0;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--band);
+  }
+  .slide-navigation button { width: 32px; height: 32px; background: transparent; }
+  .slide-navigation .icon { width: 18px; height: 18px; }
+  .presentation-count { padding-inline: 6px; }
 }
 </style>
 
@@ -3210,6 +3330,23 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
     study.slides.forEach((slide) => preload(slide.image));
   }
 
+  let scrollFlash = 0;
+  function updateScrollHint() {
+    modal?.view?.querySelectorAll('.presentation-copy, .presentation-body').forEach((el) => {
+      el.classList.toggle('has-more', el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+      el.classList.toggle('has-less', el.scrollTop > 2);
+    });
+  }
+  document.addEventListener('scroll', (e) => {
+    const el = e.target;
+    if (!el.matches?.('.presentation-copy, .presentation-body')) return;
+    updateScrollHint();
+    el.classList.add('is-scrolling');
+    clearTimeout(scrollFlash);
+    scrollFlash = setTimeout(() => el.classList.remove('is-scrolling'), 700);
+  }, true);
+  addEventListener('resize', updateScrollHint);
+
   function paintViewerSlide(slideIndex, resetScroll = false) {
     if (!modal || modal.mode !== 'presentation') return;
     const route = modal.route;
@@ -3222,6 +3359,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
       if (element.tagName === 'IMG') element.classList.toggle('is-visible', active);
     }
     modal.counter.textContent = `${index + 1} of ${total}`;
+    requestAnimationFrame(() => requestAnimationFrame(updateScrollHint));
     const focusedControl = document.activeElement;
     modal.prevButton.disabled = index === 0;
     modal.nextButton.disabled = index === total - 1;
