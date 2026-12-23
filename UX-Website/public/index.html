@@ -1544,7 +1544,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 }
 :root:is([data-theme="dark"], :where(:has(#appearance-dark:checked))) {
   color-scheme: dark;
-  --scrim: rgba(29, 29, 31, 0.88); /* the dark-mode grey (--band), see-through */
+  --scrim: rgba(22, 22, 22, 0.97); /* neutral black-grey, same as Page 2's card views */
   --modal-shadow: 0 24px 80px rgba(0, 0, 0, 0.28); /* same as light mode */
   --focus-ring: #65b4ff;
   --control-surface: #333336;
@@ -2366,6 +2366,16 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
   .slide-navigation .icon { width: 18px; height: 18px; }
   .presentation-count { padding-inline: 6px; }
 }
+/* Text beside the photo starts 9px down, the middle of the photo's 18px top corner curve. */
+@media (min-width: 735px) and (not ((max-width: 1068px) and (min-height: 700px) and (max-aspect-ratio: 6 / 5))) {
+  .presentation-body.project-layout .presentation-copy { padding-top: 9px; }
+}
+/* "View slides": the gap above it (from the body copy) matches the gap below it (to the card edge). */
+.case-card .case-card-link { padding-top: 20px; }
+/* Stacked cards: the space under "View slides" matches the space above it. */
+@container case-cards (max-width: 35rem) {
+  .case-card-copy { padding-bottom: calc(14px - clamp(12px, 2vw, 20px) + 8px); }
+}
 </style>
 
 </head>
@@ -2520,6 +2530,7 @@ body{font-size:var(--text-body);line-height:var(--leading-body);letter-spacing:v
 
     switchEl.addEventListener('change', (event) => {
       page = Number(event.target.value);
+      if (page === 1) { location.replace('/page-2.html'); return; } /* Page 2 is its own copy of this page */
       show();
     });
 
